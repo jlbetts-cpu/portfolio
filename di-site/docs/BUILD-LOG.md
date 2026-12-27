@@ -1,5 +1,12 @@
 # Build log — Developmental Improvisation, home page
 
+## v73 (2026-12-27): the schoolhouse says what it is about
+*"I dont really understand the what would you do? title"*
+
+**Why nobody could.** It is what Linda's exercises ask a student, and it was lifted out of the sentence that says so ("spontaneously imaginative 'What would you do?' situations"). Alone over a schoolhouse, nothing said who was asking or about what.
+
+**What it says now.** "What students gain", a plain name like the other sections have, and Linda's answer under it: "Not just intellect, but also compassion and instinct." It follows the 3-5-3, so the page reads how she teaches, what it gives them, then the film of her doing it. "Prepared for anything" was tried first, but the page already ends on that line.
+
 ## v72 (2026-12-27): the film strip moves down the page, and the header goes everywhere
 *"the film strip can we move it somewhere else i think it looks too much right under the hero"*
 

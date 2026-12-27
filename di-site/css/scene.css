@@ -151,7 +151,7 @@
 /* ---------- The break: her question, in the late sun ---------- */
 .breath { position: relative; height: clamp(660px, 100svh, max(68vw, 760px)); min-height: 660px; overflow: hidden; isolation: isolate; }
 .breath .scene { --drop: min(0px, calc(56svh - var(--land) * .40)); }
-.breath__words { position: relative; padding-top: clamp(88px, 15svh, 148px); text-align: center; }
+.breath__words { position: relative; display: grid; justify-items: center; gap: var(--sp-5); padding-top: clamp(88px, 15svh, 148px); text-align: center; }
 .breath__title, .place .place__title { font-family: var(--font-display); font-size: clamp(2.375rem, 1.35rem + 3.9vw, 4.75rem); line-height: 1.04; letter-spacing: -.034em; font-weight: 600; text-wrap: balance; }
 
 /* ---------- The close: the theatre at night, one lamp left burning ---------- */

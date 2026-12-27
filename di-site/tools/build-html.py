@@ -225,9 +225,11 @@ method=(f'<section class="method" id="method" aria-labelledby="methodTitle"><div
         +group(2,'Five pillars',f'<ul class="cards cards--five reveal--stagger">'+''.join(card(a,t,l,third if i<3 else half) for i,(a,t,l) in enumerate(PILLARS))+'</ul>')
         +group(3,'A trifecta',f'<ul class="cards">{card("trifecta","Think it, feel it, trust your gut.","Learning to get all three working together.","(max-width: 767px) 150vw, (max-width: 1320px) 92vw, 1200px")}</ul>')
         +'</div></section>')
-# A break in the day: the schoolhouse in the late sun, and her question.
+# What it all comes to: the schoolhouse in the late sun, a plain name like the other sections have, and Linda's answer. It was "What would you do?" until 2026-12-27, which is what the
+# exercises ask, lifted out of the sentence that said so ("I dont really understand the what would you do? title"). Her next sentence is the
+# one the picture shows: "students growing in not just their intellect, but also their compassion and instinct". Its end, "prepared for anything life has to offer", closes the page.
 breath=(f'<section class="breath" aria-labelledby="breathTitle" data-thing-host>{scene("golden", ("sky","cloud","far","school","front"), inner=dict(school=thing("cast", "(max-width: 767px) 100vw, 700px")))}'
-        f'<div class="container breath__words reveal"><h2 class="breath__title" id="breathTitle">What would you do?</h2></div></section>')
+        f'<div class="container breath__words reveal"><h2 class="breath__title" id="breathTitle">What students gain</h2><p class="place__lead">Not just intellect, but also compassion and instinct.</p></div></section>')
 
 FILM=json.load(open(f'{root}/assets/video/linda-china.json'))
 FILM_TITLE='From a Student My Teachers Gave Up On to an Educator: How Improv Changed My Life'
