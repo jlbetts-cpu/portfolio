@@ -14,7 +14,7 @@ const b = await browser();
 const sharp = async (w, h, dpr) => {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
   const pg = await ctx.newPage();
-  await pg.addInitScript(() => { try { sessionStorage.setItem('di:curtain', '1'); } catch {} });
+  await pg.addInitScript(() => { try { sessionStorage.setItem('di:curtain', 'off'); } catch {} });
   // the bug: the old sizes, the frame's width (and less, for the ring and the sections), whatever the crop
   if (selfTest) await pg.route(/index\.html$/, async (route) => {
     const res = await route.fetch(); let t = await res.text();

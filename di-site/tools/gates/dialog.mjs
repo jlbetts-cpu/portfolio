@@ -6,7 +6,7 @@
 //   validation         a bad address is refused without a network call
 //   phone              the sheet a button opens is the full width of the screen, on its foot
 //   not asked twice    a stored subscriber sees no Subscribe anywhere, the hero's included, and the closing sign-up
-//                      gives way to "Subscribed"; the header pill stays balanced without its button (within 2px)
+//                      gives way to "Subscribed"; the header's last link ends on the column's edge without its button (within 2px)
 // --self-test: puts the automatic opening back, and drops the subscriber's class; "never by itself" and "not asked
 // twice" must each fail.
 import { browser, report, URL } from './_lib.mjs';
@@ -16,7 +16,7 @@ const fails = {};
 const check = (name, ok, detail) => { report(`dialog: ${name}`, ok, detail); if (!ok) fails[name] = true; };
 const ctxPage = async (w, h, subscriber) => {
   const pg = await (await b.newContext({ viewport: { width: w, height: h } })).newPage();
-  await pg.addInitScript((s) => { try { sessionStorage.setItem('di:curtain', '1'); if (s) localStorage.setItem('di:newsletter', 'subscribed'); } catch {} }, subscriber);
+  await pg.addInitScript((s) => { try { sessionStorage.setItem('di:curtain', 'off'); if (s) localStorage.setItem('di:newsletter', 'subscribed'); } catch {} }, subscriber);
   if (selfTest) await pg.addInitScript((s) => {
     // the bug: the old automatic opening, and a page that forgot its subscriber
     addEventListener('DOMContentLoaded', () => { setTimeout(() => { const d = document.querySelector('#newsletterDialog'); if (d && !d.open) d.showModal(); }, 4000); if (s) document.documentElement.classList.remove('subscribed'); });

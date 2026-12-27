@@ -83,7 +83,7 @@ for (const [w, h, bug] of runs) {
   if (w < 768) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
     const tp = await ctx.newPage();
-    await tp.addInitScript(() => { try { sessionStorage.setItem('di:curtain', '1'); } catch {} });
+    await tp.addInitScript(() => { try { sessionStorage.setItem('di:curtain', 'off'); } catch {} });
     await tp.goto(URL); await tp.waitForTimeout(800);
     if (bug === 'pinned') await tp.evaluate(INJECT.pinned);
     await tp.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('.reel').scrollIntoView({ block: 'center' }); });
@@ -165,12 +165,12 @@ const keys = async (w, h, bug) => {
   return ok;
 };
 // the pause (2026-10-16, his pick; WCAG 2.2.2): a labelled 44px control on the strip stills the strip, the ring and the
-// mark's glint; a hand can still drag the strip; the choice survives a reload; play sets it all moving again; and under
+// clouds; a hand can still drag the strip; the choice survives a reload; play sets it all moving again; and under
 // reduced motion, where nothing moves, the control is not there
 const pause = async (w, h, bug) => {
   const ctx = await b.newContext({ viewport: { width: w, height: h } });
   const pg = await ctx.newPage();
-  await pg.addInitScript((forget) => { try { sessionStorage.setItem('di:curtain', '1'); if (forget && sessionStorage.getItem('gate:loaded')) localStorage.removeItem('di:motion'); sessionStorage.setItem('gate:loaded', '1'); } catch {} }, bug === 'forgetful');
+  await pg.addInitScript((forget) => { try { sessionStorage.setItem('di:curtain', 'off'); if (forget && sessionStorage.getItem('gate:loaded')) localStorage.removeItem('di:motion'); sessionStorage.setItem('gate:loaded', '1'); } catch {} }, bug === 'forgetful');
   await pg.goto(URL); await pg.waitForTimeout(900);
   if (bug === 'stuck') await pg.evaluate(() => { window.__di.flow.hold = () => {}; });
   const toView = () => pg.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('.reel').scrollIntoView({ block: 'center' }); });
@@ -178,7 +178,8 @@ const pause = async (w, h, bug) => {
   const ctl = await pg.evaluate(() => { const q = document.querySelector('.reel__pause').getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2, w: q.width, h: q.height, label: document.querySelector('.reel__pause').getAttribute('aria-label') }; });
   const tx = () => pg.evaluate(() => new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.reel__track')).transform).m41);
   const ringA = () => pg.evaluate(() => window.__di.flow.angle);
-  const glint = () => pg.evaluate(() => getComputedStyle(document.querySelector('.logo__shine')).transform);
+  // the third thing that moves by itself: the clouds, since the mark's glint went (2026-12-27)
+  const glint = () => pg.evaluate(() => getComputedStyle(document.querySelector('.hero .scene__layer--cloud picture')).transform);
   // shown only when wanted (2026-10-16, "maybe only on hover"): with the pointer away it is not there and takes no
   // click; over the strip it is
   const vis = () => pg.evaluate(() => { const c = document.querySelector('.reel__pause'), r = c.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return +getComputedStyle(c).opacity === 1 && !!(hit && hit.closest('.reel__pause')); });
@@ -212,7 +213,7 @@ const pause = async (w, h, bug) => {
 // once swallowed that tap), and three seconds later it is gone again and takes no taps
 const touchPause = async () => {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  const pg = await ctx.newPage(); await pg.addInitScript(() => { try { sessionStorage.setItem('di:curtain', '1'); } catch {} });
+  const pg = await ctx.newPage(); await pg.addInitScript(() => { try { sessionStorage.setItem('di:curtain', 'off'); } catch {} });
   await pg.goto(URL); await pg.waitForTimeout(900);
   await pg.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('.reel').scrollIntoView({ block: 'center' }); }); await pg.waitForTimeout(400);
   const vis = () => pg.evaluate(() => { const c = document.querySelector('.reel__pause'), r = c.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return +getComputedStyle(c).opacity === 1 && !!(hit && hit.closest('.reel__pause')); });

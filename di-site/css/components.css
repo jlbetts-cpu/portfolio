@@ -19,18 +19,14 @@
 /* Buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); height: 46px; padding: 0 var(--sp-5); border-radius: var(--r-full); font-size: var(--fs-ui); font-weight: 600; line-height: 1; white-space: nowrap; border: 1px solid transparent; transition: background-color var(--t) var(--ease-out), border-color var(--t) var(--ease-out), color var(--t) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 .btn:active { transform: scale(var(--press-text)); }
-/* THE MAIN ACTION IS OUTLINED (2026-10-13). It was the one near-black fill on the page, and Jayden: "this brand the
-   di is more light so having such a dark cta … doesnt really fit the site." Chosen from three renderings (outlined,
-   the logo's sky, a soft grey): the page's white, a 1px ring of the ink drawn inside the box, the ink's type, which is
-   his portfolio's .ctl--secondary and the plain outline HEYTEA uses for its one button. It is the same drawing as
-   .btn--line; the class says which action is the main one, not how it looks. */
-/* THE MAIN ACTION IS SOME WINS' LIQUID INK (2026-11-17, Jayden picked "Liquid ink buttons"; it was outlined since
-   "such a dark cta ... doesnt really fit"). Filled in the ink, and js/somewins.js lays the app's `inkMesh` over it:
-   near-black, charcoal and graphite flowing through each other with grain in the colour. Without WebGL it is the flat ink. */
-.btn--primary { background: var(--ink) var(--liquid-ink, none) center / cover no-repeat; color: #fff; box-shadow: none; transition: opacity var(--t) var(--ease-out), transform var(--dur-press) var(--ease-out); }
-@media (hover: hover) { .btn--primary:hover { opacity: .86; } }
-.btn--primary[aria-busy="true"]::after { border-color: #fff; border-right-color: transparent; }
-@media (prefers-contrast: more) { .btn--primary { background-image: none; } }
+/* THE MAIN ACTION IS SOME WINS' PRIMARY (2026-12-27, Jayden: "the button should be similar to the somewins main cta where its
+   like white with a ring around it"). The app's PrimaryRing, as it is drawn there: a flat white middle, ink words, and a
+   ring 2.33px wide of the app's own blue liquid, held still ("a ring of moving colour round a button reads as Siri").
+   No gloss, no shadow, no glow. js/somewins.js paints the liquid; without WebGL the ring is the flat blue. It was the
+   app's liquid ink before this, and outlined before that. */
+.btn--primary { border: var(--ring-w) solid transparent; background: linear-gradient(var(--bg-overlay), var(--bg-overlay)) padding-box, var(--liquid-ring, linear-gradient(var(--ring-blue), var(--ring-blue))) border-box; color: var(--ink); box-shadow: none; transition: transform var(--dur-press) var(--ease-out); }
+@media (hover: hover) { .btn--primary { transition: transform var(--dur-state) var(--ease-out); } .btn--primary:hover { transform: scale(1.02); } .btn--primary:active { transform: scale(var(--press-text)); transition-duration: var(--dur-press); } }
+@media (prefers-contrast: more) { .btn--primary { border-color: var(--ink); } }
 /* NO LINES ANYWHERE (2026-10-03): "remove the lines I want it more minimal, just use clean white space design." A
    control that used to be drawn as an outline is a soft fill now, so it still reads as something to press without a
    rule round it; dividers are gone and the space between things does their job. The focus ring and the error ring
@@ -97,86 +93,60 @@
    height, so it is still a live region. */
 .field__message:empty { min-height: 0; margin-top: 0; }
 
-/* Nav — no container at all: the wordmark on the left, the controls on the right, directly on the page at the field's
-   gutter. It is fixed, and it behaves the way Jayden asked for: it leaves going down and comes back going up. At the top
-   of the page it has no ground at all; anywhere else, once it is showing, it takes the least surface that can carry type
-   over a photograph — the ground at 78%, blurred, with a hairline. Keyboard focus always brings it back. */
-/* SOME WINS' VEIL (2026-11-17, "Header fade"): what scrolls up under the pill softens by degrees, four light layers
-   each a little more blurred and reaching less far down. No band and no edge. The pill stays solid on it. It stays when the pill leaves, so the page's top edge is always soft. */
-.veil { position: fixed; inset: 0 0 auto 0; height: calc(var(--nav-h) + 2 * var(--sp-4) + 56px); z-index: calc(var(--z-nav) - 1); pointer-events: none; }
-.veil i { position: absolute; inset: 0; }
-.veil i:nth-child(1) { -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px); -webkit-mask: linear-gradient(to top, transparent 0%, #000 34%); mask: linear-gradient(to top, transparent 0%, #000 34%); }
-.veil i:nth-child(2) { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); -webkit-mask: linear-gradient(to top, transparent 24%, #000 58%); mask: linear-gradient(to top, transparent 24%, #000 58%); }
-.veil i:nth-child(3) { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); -webkit-mask: linear-gradient(to top, transparent 46%, #000 80%); mask: linear-gradient(to top, transparent 46%, #000 80%); }
-.veil i:nth-child(4) { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); -webkit-mask: linear-gradient(to top, transparent 66%, #000 100%); mask: linear-gradient(to top, transparent 66%, #000 100%); }
-/* Some Wins lays a white wash over the blur; its page is all white. Here every other section is grey, and the wash
-   drew a pale strip across each grey band (seen 2026-11-17), so the blur alone does the softening. */
-@media (prefers-reduced-transparency: reduce) { .veil i:nth-child(-n+4) { display: none; } }
-.nav { position: fixed; inset: 0 0 auto 0; z-index: var(--z-nav); padding: var(--sp-4) 0; pointer-events: none; transition: transform var(--dur-move) var(--ease-out); }
-.nav.is-hidden { transform: translateY(-100%); }
-/* THE HEADER IS A FLOATING PILL (2026-10-13, his pick of five rendered on the page, after "can you experiement with
-   the header i dont much like it right now"). One capsule centred at the top, holding the black-and-white logo and the
-   name, the three links and Subscribe; no bar across the page and no hairline under it. It is solid white with the
-   same 1px ring of the ink as an outlined control, drawn inside. It was frosted for its first hour, the ground at 80%
-   behind an 18px blur, until "lets make it more clean remove the blur". It still leaves going down and comes back
-   going up. It replaced his portfolio's full-width bar, which lasted one round. The pill takes the pointer; the strip
-   around it does not, so it never blocks a click. */
-.nav__bar { pointer-events: auto; box-sizing: border-box; width: max-content; max-width: calc(100% - 2 * var(--gutter)); height: calc(var(--hit) + 12px); margin-inline: auto; padding: 0 6px 0 var(--sp-5); display: flex; align-items: center; gap: var(--sp-7);
-  background: var(--bg-overlay); border-radius: var(--r-full); box-shadow: inset 0 0 0 1px var(--line); }
-/* THE BRAND IS THE NAME, SET IN TYPE. Jayden: "the header looks off." The cause was the mark: a line drawing of a
-   ring of figures, which at 26px came out as a spindly glyph beside a bold wordmark, a few hundred pixels above the
-   same mark drawn at 160px. Every rendering of it was tried at 26, 32 and 48px and none of them held at nav size —
-   it is a drawing, not an icon. So the header carries the name and the hero carries the mark, once, large. On a
-   phone the name is now there too; it used to be the mark alone, and the name appeared nowhere above the fold. */
-.nav__brand { display: inline-flex; align-items: center; gap: var(--sp-2); height: var(--hit); color: var(--ink); font-family: var(--font-display); font-size: var(--fs-ui); font-weight: 600; letter-spacing: -0.014em; white-space: nowrap; transition: opacity var(--t) var(--ease-out), transform var(--dur-press) var(--ease-out); }
-@media (hover: hover) { .nav__brand:hover { opacity: .72; } }
+/* THE HEADER HAS NO BOX (2026-12-27, Jayden: "the header also i feel like needs to be redesigned to fit and the ui elements to
+   be cleaner"). Over a painted sky it is white type standing in the sky and nothing else; over the page it is one clean
+   white bar, edge to edge, on a hairline. js/main.js says which (.on-paint) by what is under it. It leaves going down
+   and comes back going up, and keyboard focus always brings it back. It replaced the floating white capsule and the
+   four blurred layers under it: the capsule was the one thing in the sky that was not painted, and the blur smeared
+   every card that passed beneath it. */
+.nav { position: fixed; inset: 0 0 auto 0; z-index: var(--z-nav); color: var(--ink); background: var(--bg-overlay); box-shadow: inset 0 -1px 0 var(--line); transition: transform var(--dur-move) var(--ease-out), background-color var(--dur-state) var(--ease-out), color var(--dur-state) var(--ease-out), box-shadow var(--dur-state) var(--ease-out); }
+.nav.on-paint { color: var(--on-paint); background: transparent; box-shadow: none; pointer-events: none; }
+.nav.on-paint a, .nav.on-paint button { pointer-events: auto; }
+.nav.is-hidden { transform: translateY(-101%); }
+.nav__bar { height: 72px; display: flex; align-items: center; gap: var(--sp-2); }
+.nav__brand { display: inline-flex; align-items: center; gap: var(--sp-3); height: var(--hit); margin-right: auto; color: inherit; font-family: var(--font-display); font-size: 1rem; font-weight: 600; letter-spacing: -0.014em; white-space: nowrap; transition: opacity var(--t) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 .nav__brand:active { transform: scale(var(--press-text)); }
-.nav__panel { display: flex; align-items: center; gap: var(--sp-2); }
-.nav__glyph { width: 26px; height: 28px; flex: none; color: var(--ink); }   /* the logo's own proportion, 787 by 842 */
-/* one filled action in the bar, at the bar's own scale. It was an outlined box — the only bordered thing on the
-   header, next to a moon — and read as a form control dropped into a line of type. */
-.nav__subscribe { padding: 0 var(--sp-5); font-size: var(--fs-small); }
-/* a visitor who has subscribed has no Subscribe (2026-10-14, home.css): above the phone the panel holding it goes too,
-   or the bar's 28px gap stays open after Contact, and the pill's right edge is padded so Contact's last letter sits as
-   far in as the logo does on the left (20px; 38 before) */
-@media (min-width: 768px) { .subscribed .nav__panel { display: none; } .subscribed .nav__bar { padding-right: 16px; } }
-.nav__links { display: flex; align-items: center; margin-inline: calc(-1 * var(--sp-3)); }
-.nav__links a { display: inline-grid; place-content: center; place-items: center; height: var(--hit); min-width: var(--hit); padding: 0 var(--sp-4); font-size: var(--fs-small); color: var(--ink); transition: color var(--t) var(--ease-out), transform var(--dur-press) var(--ease-out), font-weight var(--dur-state) var(--ease-out); }
+.nav__glyph { width: 28px; height: 30px; flex: none; color: inherit; }   /* the logo's own proportion, 787 by 842 */
+.nav__panel { display: flex; align-items: center; margin-left: var(--sp-3); }
+/* a visitor who has subscribed has no Subscribe (2026-10-14, scene.css) */
+@media (min-width: 768px) { .subscribed .nav__panel { display: none; } }
+.nav__links { display: flex; align-items: center; }
+.nav__links a { display: inline-grid; place-content: center; place-items: center; height: var(--hit); min-width: var(--hit); padding: 0 var(--sp-4); font-size: 1rem; color: inherit; transition: opacity var(--t) var(--ease-out), transform var(--dur-press) var(--ease-out), font-weight var(--dur-state) var(--ease-out); }
 /* THE HEADER SHOWS WHERE YOU ARE (2026-10-14, his pick): the link for the section being read is the page's second weight,
    set by js/main.js with aria-current. No line, no dot, no colour. Each link holds the width of its own label in 600,
-   drawn invisibly in the same cell, so the weight can change (and, Inter being variable, ease between the two) without
-   a letter of the header moving. */
+   drawn invisibly in the same cell, so the weight can change without a letter of the header moving. */
 .nav__links a::after { content: attr(data-label); grid-area: 1 / 1; height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
 .nav__links a[aria-current] { font-weight: 600; }
-@media (hover: hover) { .nav__links a:hover { color: var(--ink); } }
+/* with Subscribe gone the last link's words end on the column's edge, as the logo begins on it */
+.subscribed .nav__links { margin-right: calc(var(--sp-4) * -1); }
+@media (hover: hover) { .nav__brand:hover, .nav__links a:hover { opacity: .72; } }
 .nav__links a:active { transform: scale(var(--press-text)); }
-/* on a phone the menu is an icon, not a word: the list becomes an × while the sheet is open */
-.nav__menu { display: none; width: var(--hit); height: var(--hit); align-items: center; justify-content: center; color: var(--ink); border-radius: 50%; transition: transform var(--dur-press) var(--ease-out); }
+.nav.on-paint .nav__subscribe { background: transparent; color: var(--on-paint); box-shadow: inset 0 0 0 1.5px var(--on-paint); }
+@media (hover: hover) { .nav.on-paint .nav__subscribe:hover { background: var(--on-paint); color: var(--ink); } }
+/* on a phone the menu is an icon, not a word */
+.nav__menu { display: none; width: var(--hit); height: var(--hit); margin-right: -10px; align-items: center; justify-content: center; color: inherit; border-radius: 50%; transition: transform var(--dur-press) var(--ease-out); }
 .nav__menu:active { transform: scale(var(--press-glyph)); }
 .nav__menu .icon--close, .nav__menu[aria-expanded="true"] .icon--open { display: none; }
 .nav__menu[aria-expanded="true"] .icon--close { display: block; }
-@media (max-width: 767px) {
-  /* on a phone the links are in the sheet: the pill runs the column's width, the name on the left, the menu right */
-  .nav__bar { width: 100%; max-width: calc(100% - 2 * var(--sp-4)); justify-content: space-between; gap: var(--sp-3); padding: 0 4px 0 var(--sp-4); }
-  .nav__links, .nav__subscribe { display: none; }
-  .nav__menu { margin-right: 0; }   /* inside the pill now: its 44px box sits 4px in from the pill's edge */
-  .nav__menu { display: inline-flex; }
-}
-@media (prefers-reduced-motion: reduce) { .nav { transition: background-color var(--dur-state) linear; } .nav.is-hidden { transform: none; } }
+@media (max-width: 767px) { .nav__bar { height: 64px; } .nav__links, .nav__subscribe { display: none; } .nav__menu { display: inline-flex; } }
+/* the narrowest phones: the name and the menu button share 280px, and at the full size the button hung 22px off the screen (2026-12-27) */
+@media (max-width: 359px) { .nav__brand { font-size: .9375rem; gap: var(--sp-2); } .nav__glyph { width: 24px; height: 26px; } .nav__panel { margin-left: 0; } .nav__bar { gap: var(--sp-1); } }
+@media (prefers-reduced-motion: reduce) { .nav { transition: background-color var(--dur-state) linear, color var(--dur-state) linear; } .nav.is-hidden { transform: none; } }
 
 /* Menu sheet (mobile) */
-.sheet { position: fixed; inset: 0 0 0 auto; width: min(100vw, 340px); height: 100dvh; max-height: none; margin: 0; padding: var(--sp-5); background: var(--bg-overlay); color: var(--ink); border: 0; z-index: var(--z-dialog); transform: translateX(100%); transition: transform var(--dur-move) var(--ease-settle), display var(--dur-move) allow-discrete, overlay var(--dur-move) allow-discrete; }
+.sheet { position: fixed; inset: 0 0 0 auto; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 10px var(--gutter) var(--gutter); background: var(--bg-overlay); color: var(--ink); border: 0; z-index: var(--z-dialog); transform: translateX(100%); transition: transform var(--dur-move) var(--ease-settle), display var(--dur-move) allow-discrete, overlay var(--dur-move) allow-discrete; }
 .sheet[open] { transform: none; }
 @starting-style { .sheet[open] { transform: translateX(100%); } }
 .sheet::backdrop { background: var(--scrim); }
-.sheet__head { display: flex; justify-content: flex-end; align-items: center; height: var(--hit); margin-bottom: var(--sp-8); }
+.sheet[open] { display: flex; flex-direction: column; }
+.sheet__head { display: flex; justify-content: flex-end; align-items: center; height: var(--hit); margin: 0 -10px var(--sp-10) 0; }
 .sheet__close { width: var(--hit); height: var(--hit); display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--ink-2); transition: color var(--t) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 @media (hover: hover) { .sheet__close:hover { color: var(--ink); } }
 .sheet__close:active { transform: scale(var(--press-glyph)); }
-.sheet__links a { display: flex; align-items: center; min-height: var(--hit); padding: var(--sp-3) 0; font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 600; color: var(--ink); transition: opacity var(--t) var(--ease-out), transform var(--dur-press) var(--ease-out); transform-origin: left center; }
+.sheet__links a { display: flex; align-items: center; min-height: var(--hit); padding: var(--sp-3) 0; font-family: var(--font-display); font-size: var(--fs-scene); letter-spacing: var(--ls-display); font-weight: 600; color: var(--ink); transition: opacity var(--t) var(--ease-out), transform var(--dur-press) var(--ease-out); transform-origin: left center; }
 @media (hover: hover) { .sheet__links a:hover { opacity: .68; } }
 .sheet__links a:active { transform: scale(var(--press-text)); }
-.sheet .btn--primary { width: 100%; margin-top: var(--sp-8); }
+.sheet .btn--primary { width: 100%; height: 54px; margin-top: auto; }
 
 /* Dialog (newsletter) */
 .dialog { position: fixed; inset: 0; margin: auto; overflow: hidden; width: min(100% - 2 * var(--sp-4), 420px); max-height: none; padding: var(--card-pad); background: var(--bg-overlay); color: var(--ink); border: 0; border-radius: var(--r-xl); z-index: var(--z-dialog); opacity: 0; transform: scale(.96); transition: opacity var(--dur-state-out) var(--ease-out), transform var(--dur-state-out) var(--ease-out), display var(--dur-state-out) allow-discrete, overlay var(--dur-state-out) allow-discrete; }
@@ -274,22 +244,21 @@
 .lightbox .dialog__close { width: var(--hit); height: var(--hit); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .lightbox__figure, .lightbox[open] .lightbox__figure { transform: none; transition: none; } }
 
-/* The curtain — the first load of a session only. Two flat panels of the page's own ground part to reveal it.
-   Flat, not pleated: the fabric version read as a theatre curtain rather than as this site. The panels are the ground
-   itself (light only since 2026-10-13), so what parts open on is the content appearing, never a near-black flash
-   in front of a white page: "no tada or any darkening of the website". No scrim. */
-.curtain { display: none; position: fixed; inset: 0; z-index: var(--z-curtain); pointer-events: none; }
+/* The curtain: the first load of a session only. IT IS CLOTH (2026-12-27: "i want the curtains to be real on open too"):
+   one velvet hanging modelled in Blender and painted down its folds, drawn by js/curtain.js as a stage's is, gathered
+   from the middle. It was two flat panels of the page's own white. Until the cloth is up, and where WebGL2 is missing,
+   the same picture on two halves stands in for it, and parts. */
+.curtain { display: none; position: fixed; inset: 0; z-index: var(--z-curtain); pointer-events: none; overflow: hidden; }
 .curtaining .curtain { display: block; }
 .curtaining { overflow: hidden; }
 /* 50.5% so the seam cannot show a hairline of the page between them at fractional widths */
-.curtain__half { position: absolute; top: 0; bottom: 0; width: 50.5%; background: var(--bg); transition: transform 900ms var(--ease-in-out); }
+.curtain__half { position: absolute; top: 0; bottom: 0; width: 50.5%; background: var(--cloth) var(--picture, none) 100% 0 / auto 101%; transition: transform 1100ms var(--ease-in-out); }
 .curtain__half--l { left: 0; }
-.curtain__half--r { right: 0; }
+.curtain__half--r { right: 0; transform: scaleX(-1); }
 .curtain.is-open .curtain__half--l { transform: translateX(-100.5%); }
-.curtain.is-open .curtain__half--r { transform: translateX(100.5%); }
-.curtain__load { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--sp-5); transition: opacity var(--dur-state) var(--ease-out); }
-.curtain.is-open .curtain__load { opacity: 0; }
-.curtain__load .logo { width: 68px; height: auto; overflow: visible; }
-.curtain__bar { width: 104px; height: 3px; border-radius: var(--r-full); corner-shape: round; background: var(--bg-sunken); overflow: hidden; }
-.curtain__bar i { display: block; width: 38%; height: 100%; border-radius: inherit; background: var(--ink); animation: curtain-load 1.05s var(--ease-in-out) infinite; }
-@keyframes curtain-load { from { transform: translateX(-110%); } to { transform: translateX(275%); } }
+.curtain.is-open .curtain__half--r { transform: translateX(100.5%) scaleX(-1); }
+.curtain.is-cloth .curtain__half { visibility: hidden; }
+.curtain__cloth { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* the mark in white on the cloth, gone as it opens. The loading bar went: a curtain is not a progress report. */
+.curtain__mark { position: absolute; left: 50%; top: 50%; width: clamp(88px, 9vw, 124px); height: auto; color: var(--on-paint); transform: translate(-50%, -50%); transition: opacity 260ms var(--ease-out), transform 420ms var(--ease-out); }
+.curtain.is-open .curtain__mark { opacity: 0; transform: translate(-50%, -50%) scale(.96); }

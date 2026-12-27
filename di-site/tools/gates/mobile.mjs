@@ -16,7 +16,7 @@ const b = await browser();
 for (const [w, h] of (selfTest ? [[390, 844]] : [[390, 844], [360, 780], [320, 640]])) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
   const pg = await ctx.newPage();
-  await pg.addInitScript(() => { try { sessionStorage.setItem('di:curtain', '1'); } catch {} });
+  await pg.addInitScript(() => { try { sessionStorage.setItem('di:curtain', 'off'); } catch {} });
   await pg.goto(URL); await pg.evaluate(() => document.fonts.ready);
   await pg.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
   if (selfTest) await pg.addStyleTag({ content: '.btn--primary:hover { background: red; }' });
@@ -52,6 +52,8 @@ for (const [w, h] of (selfTest ? [[390, 844]] : [[390, 844], [360, 780], [320, 6
     for (let a = 0; a < 45; a += 5) { window.__di.flow.set(a); for (const p of document.querySelectorAll('.ring__item .photo')) { const r = p.getBoundingClientRect(); if (r.left < 0 || r.right > innerWidth) out++; } }
     return out;
   });
+  // everything in the header is on the screen, whole (2026-12-27: at 320 the menu button hung 22px off its right edge, and every gate passed)
+  const off = await pg.evaluate(() => [...document.querySelectorAll('.nav__brand, .nav__menu')].map((e) => { const r = e.getBoundingClientRect(); const g = [...e.querySelectorAll('svg')].map((v) => v.getBoundingClientRect()).filter((q) => q.width); return [r.left, ...g.map((q) => q.left)].some((x) => x < 0) || [e.matches('.nav__brand') ? r.right : r.right - 10, ...g.map((q) => q.right)].some((x) => x > document.documentElement.clientWidth) || (e.matches('.nav__brand') && r.right > document.querySelector('.nav__menu').getBoundingClientRect().left) ? e.className : ''; }).filter(Boolean));
   // the footer sits on the page — no panel, no box — and the sign-up field and its button run the column's width
   const foot = await pg.evaluate(() => {
     const body = document.querySelector('.close__body'), cs = getComputedStyle(body), col = document.querySelector('#contact .container');
@@ -68,7 +70,7 @@ for (const [w, h] of (selfTest ? [[390, 844]] : [[390, 844], [360, 780], [320, 6
   await pg.touchscreen.tap(held.x, held.y); await pg.waitForTimeout(300);
   const lbOpen = await pg.evaluate(() => document.querySelector('#lightbox').open);
   // it closes back into its frame over 360ms (since 2026-10-14), so wait for it to have closed rather than a fixed 500ms
-  if (lbOpen) { await pg.tap('.lightbox__close'); await pg.waitForFunction(() => !document.querySelector('#lightbox').open, null, { timeout: 2000 }).catch(() => {}); await pg.waitForTimeout(250); }
+  if (lbOpen) { await pg.tap('.lightbox__close'); await pg.waitForFunction(() => !document.querySelector('#lightbox').open, null, { timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(250); }
   const keys = await pg.evaluate(() => window.__di.flow.holdKeys.filter(k => k !== 'offscreen'));
   // the quotes on a phone: a stack, each the column's width, nothing scrolling sideways. Until 2026-11-19 this also
   // demanded no ground behind any quote ("no cards on the testimonials", 2026-10-13); Jayden reversed that ("A: tiles"),
@@ -81,7 +83,7 @@ for (const [w, h] of (selfTest ? [[390, 844]] : [[390, 844], [360, 780], [320, 6
     return { sideways: v.scrollWidth > v.clientWidth + 1, items, column: Math.round(w), tiled: (() => { const g = [...v.children].map(c => getComputedStyle(c).backgroundColor); return g[0] !== 'rgba(0, 0, 0, 0)' && g.every(x => x === g[0]); })() };
   });
   const swipes = !row.sideways && row.tiled && row.items.every(x => Math.abs(x - row.column) <= 1);
-  const ok = env.coarse && env.noHover && ungated.length === 0 && inputs.every(f => f >= 16) && /rgba\(0, 0, 0, 0\)|transparent/.test(tapHL) && locked && unlocked && notStuck && ring === 0 && !foot.panel && Math.abs(foot.card - foot.column) <= 1 && keys.length === 0 && swipes;
+  const ok = env.coarse && env.noHover && ungated.length === 0 && inputs.every(f => f >= 16) && /rgba\(0, 0, 0, 0\)|transparent/.test(tapHL) && locked && unlocked && notStuck && ring === 0 && !foot.panel && Math.abs(foot.card - foot.column) <= 1 && keys.length === 0 && swipes && off.length === 0;
   report(`mobile ${w}×${h}`, ok, JSON.stringify({ ...env, ungated, inputs, tapHL, locked, unlocked, notStuck, ringOut: ring, ...foot, holds: keys, quotes: row }));
   await ctx.close();
 }

@@ -6,8 +6,8 @@
       by fBm noise, colour points worked out from the shape's own colour (deeper, lighter, a step of hue either way) and
       mixed over it so it still reads as itself, the seams lifted so they grow richer and never grey, grain in the
       colour. Still, as the app's tower is: a picture, not a movie.
-      - the main action (.btn--primary): the app's liquid ink, near-black, charcoal and graphite.
-      No WebGL: the button stays the flat ink. (The 3-5-3's flat drawings wore the block liquid until they became
+      - the ring round the main action (.btn--primary): the app's PrimaryRing, its blue liquid held still.
+      No WebGL: the ring is the flat blue. (The 3-5-3's flat drawings wore the block liquid until they became
       3D renders on 2026-11-17.)
 
    2. THE SCROLL. Some Wins' two scroll-linked moves, one pass a frame and only while scrolling: the China film grows
@@ -137,14 +137,14 @@
   }
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  // the main action, in liquid ink, over the page's own ink; a hidden one (the dialog's, the menu's) is drawn at the
-  // size it opens to, and `cover` fits it
-  var ink = rgb(getComputedStyle(document.querySelector('.btn--primary') || document.body).backgroundColor) || [0.082, 0.078, 0.114];
+  // the ring round the main action: the app's blue liquid, still. A hidden one (the dialog's, the menu's) is drawn at the
+  // size it opens to, and it is stretched to the button's border box
+  var blue = [0x36 / 255, 0x92 / 255, 0xED / 255];
   var btns = document.querySelectorAll('.btn--primary');
   for (var b = 0; b < btns.length; b++) {
     var r = btns[b].getBoundingClientRect();
     var bw = Math.round((r.width || 320) * dpr), bh = Math.round((r.height || 54) * dpr);
-    btns[b].style.setProperty('--liquid-ink', 'url(' + paint(bw, bh, ink, 0.3 + b * 0.17, true, dpr) + ')');
+    btns[b].style.setProperty('--liquid-ring', 'url(' + paint(bw, bh, blue, 0.3 + b * 0.17, false, dpr) + ') center / 100% 100%');
   }
 
 })();

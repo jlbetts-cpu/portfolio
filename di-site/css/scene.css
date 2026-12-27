@@ -1,0 +1,146 @@
+/* The painted places, and the things that stand in them (2026-12-27: "broken up by illustrations with painted sky's and
+   nice grasss helping build the depth of the site"). Every landscape is the same five layers, back to front: the sky,
+   the clouds on the horizon, the far hills, the middle where the thing is, and the grass nearest you. js/scene.js moves
+   them apart as the page scrolls and as the pointer goes across; without it they are simply a picture. */
+
+.scene { --land: max(100vw, 1100px); --drop: 0px; --px: 0; --py: 0px; position: absolute; inset: 0; overflow: hidden; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.scene--morning { background: var(--sky-morning); } .scene--noon { background: var(--sky-noon); } .scene--golden { background: var(--sky-golden); } .scene--night { background: var(--sky-night); }
+/* --deep is how far away a layer is: 0 is the grass at your feet, 1 the sky. It decides both moves. The land is drawn 4%
+   wide of the screen, so the pointer's move never shows its edge. */
+.scene__layer { position: absolute; left: 50%; bottom: var(--drop); width: calc(var(--land) * 1.04); transform: translate3d(calc(-50% + var(--px) * (1 - var(--deep)) * -14px), calc(var(--py) * var(--deep)), 0); will-change: transform; }
+.scene__layer img { width: 100%; height: auto; max-width: none; }
+/* the sky runs from the top of the place to its horizon, whatever the screen: deep behind the words, light where it meets the hills */
+.scene__layer--sky { left: 0; right: 0; top: -72px; bottom: calc(var(--drop) + var(--land) * .20); width: auto; transform: translate3d(0, calc(var(--py) * .5), 0); }
+.scene__layer--sky picture { position: absolute; inset: 0; } .scene__layer--sky img { width: 100%; height: 100%; object-fit: fill; }
+.scene__layer--cloud { --deep: .86; bottom: calc(var(--drop) + var(--land) * .07); } .scene__layer--far { --deep: .62; } .scene__layer--stage, .scene__layer--meadow, .scene__layer--school, .scene__layer--seats { --deep: .28; } .scene__layer--front { --deep: 0; }
+/* the same painting in the breeze (js/breeze.js), laid over the still one's place */
+.scene__wind { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene__layer.is-blowing > picture { visibility: hidden; }
+/* the clouds drift by themselves, under the page's one pause */
+.scene__layer--cloud picture { animation: clouds 48s ease-in-out infinite alternate; }
+@keyframes clouds { from { transform: translateX(-1.6%); } to { transform: translateX(1.6%); } }
+.motion-paused .scene__layer--cloud picture { animation-play-state: paused; }
+/* a phone is given the middle of the land, cut out, drawn at the size it has in the whole */
+@media (max-width: 480px) { .scene__layer:not(.scene__layer--sky) { width: calc(var(--land) * 1.04 * .45); } }
+@media (prefers-reduced-motion: reduce) { .scene__layer--cloud picture { animation: none; } .scene__layer { will-change: auto; } }
+
+/* A live thing that stands in a landscape: it goes with the layer it stands on, and its size is a share of the land's. */
+.scene .thing { left: 50%; bottom: var(--foot, 10%); width: calc(var(--share, 24%) * var(--cut, 1)); }
+.scene .thing__near { height: 44%; }
+.scene [data-thing="dance"] { --share: 54%; --foot: 9%; } .scene [data-thing="cast"] { --share: 25%; --foot: 16%; left: 27%; } .scene [data-thing="ghost"] { --share: 24%; --foot: 10%; }
+@media (max-width: 480px) { .scene .thing { --cut: 2.222; } .scene [data-thing="dance"] { --share: 34%; } .scene [data-thing="cast"] { --share: 19%; --foot: 3%; left: 31%; } }
+
+/* ---------- The words in a painting ----------
+   White, always (2026-12-27, Jayden: "I would want the text to be white on the paint"). The skies are painted deep where
+   the words are, so white is read on every one of them at 4.5 to 1 or better (tools/paint/deep.py, tools/gates/paint.mjs). */
+.on-sky, .hero__title, .place__title, .place__lead, .breath__title, .card__name, .card__line, .tell--paint .tell__title, .tell--paint .tell__p { color: var(--on-paint); }
+
+/* ---------- The hero ----------
+   One screen: the words in the sky, the stage in the grass, the mark on its plinth. The words are centred in the sky that
+   is there, between the header and the top of the stage, so the air above them and below them is the same at any size. */
+.hero { --peek: clamp(48px, 7vh, 72px); --land: max(100vw, 1100px); --sink: min(0px, calc(50svh - var(--land) * .315)); position: relative; min-height: 640px; height: calc(100vh - var(--peek)); overflow: hidden; isolation: isolate; }
+@supports (height: 100svh) { .hero { height: calc(100svh - var(--peek)); } }
+.hero .scene, .close .scene { --drop: min(0px, calc(50svh - var(--land) * .315)); }
+.hero .scene__layer--sky { top: 0; transform: translate3d(0, var(--py), 0); }
+/* 30.8% of the land's width up from its foot is the top of the stage */
+.hero__words { position: absolute; inset: 72px 0 calc(var(--sink) + var(--land) * .308); display: grid; align-content: center; justify-items: center; gap: clamp(20px, 3.6svh, 36px); text-align: center; }
+.hero__title { font-family: var(--font-display); font-size: clamp(2.375rem, min(1.35rem + 3.9vw, 8.4svh), 4.75rem); line-height: 1.04; letter-spacing: -.034em; font-weight: 600; text-wrap: balance; max-width: 21em; }
+@media (min-width: 600px) { .hero__title__line { display: block; } }
+/* the narrowest phones: at the full size the button stood 5px over the stage's lights */
+@media (max-width: 359px) { .hero__title { font-size: 1.9375rem; } .hero__words { top: 54px; gap: 16px; } .hero__act .btn { height: 46px; } }
+/* the mark stands on the plinth: 27% up the stage's own picture, which is 1100 tall for 2400 wide */
+.hero__mark { position: absolute; left: 50%; bottom: calc(var(--sink) + var(--land) * 1.04 * .4583 * .268); width: calc(var(--land) * .109); transform: translate3d(calc(-50% + var(--px, 0) * -10px), calc(var(--py, 0px) * .28), 0); }
+.hero__mark .logo { display: block; width: 100%; height: auto; overflow: visible; }
+/* HOW THE MARK MOVES (2026-12-27, Jayden: "update the di logo movement to be more like clean and optimized to the new
+   style"). It arrives once, as the curtain opens: the ring of people comes round into place and "di" settles inside it.
+   Then it stands still. Point at it, or tap it, and the people go round once and the star catches the light, as every
+   other thing on the page answers a hand. It was a tilt that followed the pointer everywhere and a glint every six
+   seconds: two loops that never stopped. js/main.js; only transforms move. */
+.logo__people, .logo__di, .logo__star { transform-box: view-box; transform-origin: 393px 451.7px; }
+.logo__star { transform-box: fill-box; transform-origin: 50% 50%; }
+
+/* ---------- A section's head, and its cards ---------- */
+.about, .method, .founder { position: relative; }
+.about { padding-block: var(--section-y) calc(var(--section-y) * .5); }
+.head { display: grid; justify-items: center; gap: var(--sp-5); text-align: center; color: var(--ink); margin-bottom: clamp(40px, 4.6vw, 64px); }
+.head__title, .tell__title, .place__title { font-family: var(--font-display); font-size: var(--fs-scene); line-height: 1.1; letter-spacing: -.03em; font-weight: 600; text-wrap: balance; }
+.head__lead, .place__lead { font-size: var(--fs-lead); line-height: 1.5; letter-spacing: -.008em; max-width: 30em; text-wrap: balance; }
+/* A card is a place with a thing in it: its words in the sky, at the top left, and nothing else. */
+.cards { display: grid; gap: var(--tile-gap); margin: 0; padding: 0; list-style: none; }
+.card { position: relative; container-type: size; overflow: hidden; border-radius: var(--r-tile); isolation: isolate; background: var(--deep, var(--sky-morning)); transition-delay: calc(var(--stagger) * var(--d, 0)); }
+.card__words { position: relative; z-index: 1; display: grid; gap: 6px; padding: var(--sp-6); max-width: 27em; pointer-events: none; }
+.card__name { font-family: var(--font-display); font-size: var(--fs-h3); line-height: 1.2; letter-spacing: -.02em; font-weight: 600; text-wrap: balance; }
+.card__line { font-size: var(--fs-read); line-height: 1.42; letter-spacing: -.006em; text-wrap: pretty; }
+.cards--two .card, .cards--three .card { aspect-ratio: 4 / 5; }
+.cards--five .card { aspect-ratio: 5 / 7; }
+.cards--two .card--education { aspect-ratio: 5 / 7; }      /* its four lines need the room over the lamp on a phone */
+.card--trifecta { aspect-ratio: 4 / 5; }
+/* on the narrowest screens the words run to more lines, so the sky over the thing is taller (tools/gates/paint.mjs holds 24px) */
+@media (max-width: 359px) { .cards--two .card, .cards--three .card { aspect-ratio: 5 / 8; } .cards--two .card--education { aspect-ratio: 1 / 2; } .cards--two .thing, .cards--three .thing { width: 100cqw; } }
+@media (min-width: 768px) {
+  .cards--three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cards--three .card { aspect-ratio: 3 / 5; }
+  .cards--two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cards--two .card, .cards--two .card--education { aspect-ratio: 5 / 7; }
+  .cards--five { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cards--five .card { grid-column: span 2; aspect-ratio: 2 / 3; }
+  .cards--five .card:nth-child(4), .cards--five .card:nth-child(5) { grid-column: span 3; aspect-ratio: 1; }
+  .card--trifecta { aspect-ratio: 9 / 5; }
+  .card__words { padding: var(--sp-8); }
+  .card--trifecta .card__words { justify-items: center; text-align: center; max-width: none; padding-top: var(--sp-10); }
+}
+
+/* ---------- A thing ----------
+   The place it stands in, the thing itself drawn over it, and the grass in front, all one shape, big enough to cover
+   the card and standing on its floor. The still under the canvas is the same thing at rest: it is what there is until the
+   live one is ready, and all there is without WebGL2 or when less motion is asked for. */
+.thing { position: absolute; left: 50%; bottom: 0; width: max(100cqw, 100cqh * var(--w) / var(--h)); aspect-ratio: var(--w) / var(--h); transform: translateX(-50%); }
+.thing__place, .thing__place img, .thing__still, .thing__live { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.thing__near { position: absolute; left: 0; bottom: 0; width: 100%; height: 44%; max-width: none; }
+.thing__live { opacity: 0; } .thing.is-live .thing__live { opacity: 1; } .thing.is-live .thing__still { visibility: hidden; }
+/* all three have to be on a phone's screen, so there the place is drawn smaller and its sky goes on up */
+@media (max-width: 767px) { .card--trifecta .thing { width: 151cqw; } }
+.card--trifecta .thing__place { top: auto; height: 150%; } .tell--paint .thing__place { top: auto; height: 175%; }
+.tell--paint .thing { width: 100cqw; } @media (max-width: 899px) { .tell--paint .thing { width: max(100cqw, min(118cqw, 690px)); } }
+
+/* ---------- A place between two parts of the page: a sky with the next part's name in it ---------- */
+.place { position: relative; height: clamp(560px, 84svh, max(58vw, 660px)); min-height: 560px; overflow: hidden; isolation: isolate; }
+.place .scene { --drop: min(0px, calc(46svh - var(--land) * .33)); }
+.place__words { position: relative; display: grid; justify-items: center; gap: var(--sp-5); padding-top: clamp(88px, 15svh, 148px); text-align: center; }
+/* the 3-5-3 in three sets, each named: three phases, five pillars, the trifecta */
+.set { margin-top: clamp(56px, 6vw, 88px); }
+.set__name { margin-bottom: clamp(20px, 2vw, 28px); font-family: var(--font-display); font-size: var(--fs-h3); line-height: 1.2; letter-spacing: -.02em; font-weight: 600; color: var(--ink); }
+.method__sets { padding-bottom: var(--section-y); }
+
+/* ---------- A tile that is a place: Linda's chair, and the river ---------- */
+.tell--paint { position: relative; overflow: hidden; isolation: isolate; background: var(--deep, var(--sky-morning)) !important; }
+.tell__place { position: absolute; inset: 0; z-index: -1; container-type: size; }
+.tell__view, .tell__view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 100%; }
+.tell--paint .tell__p { max-width: 33em; }
+@media (min-width: 1000px) { .cards--three .card { aspect-ratio: 2 / 3; } .cards--two .card, .cards--two .card--education { aspect-ratio: 4 / 5; } }
+@media (min-width: 1100px) { .cards--three .card { aspect-ratio: 4 / 5; } }
+@media (min-width: 900px) { #founder .tell__copy { min-height: 640px; } }
+/* on a tablet the film stands beside its words: full width it was taller than the screen */
+@media (min-width: 640px) and (max-width: 899px) { #china .tell__row { grid-template-columns: minmax(0, 1fr) 260px; } #china .tell__copy { order: 0; grid-column: 1; } #china .tell__figure { grid-column: 2; grid-row: 1; } }
+@media (max-width: 899px) { .tell--paint { padding-bottom: min(66vw, 470px); } #china .tell--paint { padding-bottom: min(74vw, 300px); } }
+
+/* ---------- The break: her question, in the late sun ---------- */
+.breath { position: relative; height: clamp(660px, 100svh, max(68vw, 760px)); min-height: 660px; overflow: hidden; isolation: isolate; }
+.breath .scene { --drop: min(0px, calc(56svh - var(--land) * .40)); }
+.breath__words { position: relative; padding-top: clamp(88px, 15svh, 148px); text-align: center; }
+.breath__title, .place .place__title { font-family: var(--font-display); font-size: clamp(2.375rem, 1.35rem + 3.9vw, 4.75rem); line-height: 1.04; letter-spacing: -.034em; font-weight: 600; text-wrap: balance; }
+
+/* ---------- The close: the theatre at night, one lamp left burning ---------- */
+.close { position: relative; min-height: 100vh; overflow: hidden; isolation: isolate; padding-block: clamp(88px, 14svh, 150px) 0; }
+@supports (height: 100svh) { .close { min-height: max(100svh, 760px); } }
+.close__body { position: relative; color: var(--on-paint); }
+.close__grid { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; row-gap: var(--sp-8); }
+.close__lead { font-family: var(--font-display); font-size: var(--fs-scene); line-height: 1.12; letter-spacing: var(--ls-display); font-weight: 600; color: var(--on-paint); max-width: 14em; text-wrap: balance; }
+.close__lead span { opacity: calc(.42 + .58 * var(--lit, 1)); transition: opacity .2s linear; }
+.close__title { font-size: var(--fs-read); line-height: var(--lh-read); font-weight: 600; margin-bottom: var(--sp-3); color: var(--on-paint); }
+.close__sign { width: min(480px, 100%); }
+.close .input { background: var(--bg-overlay); }
+.close .field__message { color: var(--on-paint); }
+.close__done { display: none; }
+.subscribed .close__sign, .subscribed .hero__act, .subscribed [data-open-dialog] { display: none; }
+.subscribed .close__done { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-read); line-height: var(--lh-read); }
+.close__done .icon { width: 1.1em; height: 1.1em; }
+@media (prefers-reduced-motion: reduce) { .close__lead span { opacity: 1; transition: none; } }

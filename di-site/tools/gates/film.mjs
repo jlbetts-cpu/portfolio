@@ -21,7 +21,7 @@ const page = async (w, h, { bug, answer, refuse } = {}) => {
   const ctx = await b.newContext({ viewport: { width: w, height: h } });
   const pg = await ctx.newPage();
   await pg.addInitScript((answer) => {
-    try { sessionStorage.setItem('di:curtain', '1'); } catch {}
+    try { sessionStorage.setItem('di:curtain', 'off'); } catch {}
     // the answer a browser with an H.264 decoder gives: play() resolves, and the film starts drawing
     if (answer) HTMLMediaElement.prototype.play = function () { window.__played = { muted: this.muted, controls: this.controls }; setTimeout(() => this.dispatchEvent(new Event('playing')), 50); return Promise.resolve(); };
   }, !!answer);
@@ -30,7 +30,7 @@ const page = async (w, h, { bug, answer, refuse } = {}) => {
     await pg.route(/index\.html$/, async (route) => {
       const res = await route.fetch(); let t = await res.text();
       if (bug === 'preload') t = t.replace('preload="none"', 'preload="auto"');
-      if (bug === 'band') t = t.replace('class="tell watch band"', 'class="tell watch"');
+      if (bug === 'band') t = t.replace(/(<section[^>]*id="china")/, '$1 style="background:#F4F4FF"');
       await route.fulfill({ response: res, body: t });
     });
     if (bug === 'muted') await pg.route(/main\.js/, async (route) => { const res = await route.fetch(); await route.fulfill({ response: res, body: (await res.text()).replace('video.muted = false', 'video.muted = true') }); });
@@ -51,12 +51,13 @@ const run = async (bug) => {
     const place = await pg.evaluate(() => {
       const secs = [...document.querySelectorAll('main > section, body > section, body > footer')];
       const i = secs.findIndex(s => s.id === 'china');
-      const ground = secs.map(s => getComputedStyle(s).backgroundColor === 'rgba(0, 0, 0, 0)' ? getComputedStyle(document.body).backgroundColor : getComputedStyle(s).backgroundColor);
-      // the closing section and the footer share their grey, with the hairline between them: that pair is the one exception
-      const same = ground.map((g, k) => k && g === ground[k - 1] && !(secs[k].id === 'contact' && secs[k - 1].classList.contains('close')) ? `${secs[k - 1].id || secs[k - 1].className} / ${secs[k].id || secs[k].className}` : null).filter(Boolean);
-      return { after: i > 0 && secs[i - 1].id, title: document.querySelector('#chinaTitle') && document.querySelector('#chinaTitle').textContent, same };
+      // since 2026-12-27 what tells one section from the next is a painting, not a band of tint (only the ring keeps its violet):
+      // the film's section is on the white page, and there is page, 80px of it or more, between one painted place and the next
+      const at = [...document.querySelectorAll('main .scene')].map(s => s.getBoundingClientRect()).filter(r => r.width >= innerWidth - 1), white = (s) => /^rgba\(0, 0, 0, 0\)$|^rgb\(255, 255, 255\)$/.test(getComputedStyle(s).backgroundColor);
+      const same = at.map((r, k) => k && r.top - at[k - 1].bottom < 80 ? Math.round(r.top - at[k - 1].bottom) : null).filter(v => v !== null).concat(white(secs[i]) ? [] : ['china is tinted']);
+      return { after: i > 1 && secs[i - 2].id, title: document.querySelector('#chinaTitle') && document.querySelector('#chinaTitle').textContent, same };
     });
-    check('place: after the 3-5-3, and no two sections in a row on one ground', place.after === 'method' && place.title === 'Her work in China' && place.same.length === 0, JSON.stringify(place));
+    check('place: after the 3-5-3 and the schoolhouse, on the white page, page between one painting and the next', place.after === 'method' && place.title === 'Her work in China' && place.same.length === 0, JSON.stringify(place));
     await pg.evaluate(async () => { document.documentElement.style.scrollBehavior = 'auto'; for (let y = 0; y < document.documentElement.scrollHeight; y += 400) { scrollTo(0, y); await new Promise(r => setTimeout(r, 100)); } });
     await pg.evaluate(() => document.querySelector('.film').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(1200);
     check('nothing: a walk down the page fetches none of the film, and the poster only once near', film.length === 0 && posterAtLoad === 0 && poster.length === 1, JSON.stringify({ film: film.length, posterAtLoad, poster: poster.length }));
@@ -125,7 +126,7 @@ await run(null);
 if (selfTest) {
   for (const bug of ['preload', 'band', 'muted']) await run(bug);
   await b.close();
-  const caught = fails['nothing: a walk down the page fetches none of the film, and the poster only once near'] && fails['place: after the 3-5-3, and no two sections in a row on one ground'] && fails['play: with the sound on, then the browser\'s controls and focus, the poster gone'];
+  const caught = fails['nothing: a walk down the page fetches none of the film, and the poster only once near'] && fails['place: after the 3-5-3 and the schoolhouse, on the white page, page between one painting and the next'] && fails['play: with the sound on, then the browser\'s controls and focus, the poster gone'];
   console.log(caught ? 'SELF-TEST OK: the preloaded film, the grey section and the muted play were each caught' : 'SELF-TEST FAILED: ' + JSON.stringify(fails));
   process.exit(caught ? 0 : 1);
 }

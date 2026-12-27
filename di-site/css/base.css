@@ -17,10 +17,9 @@
    That includes every control: a button and a field are capsules, as Some Wins' are (its PrimaryCapsule, its glass
    capsule; docs/taste.md). A capsule drawn with a superellipse corner is a lozenge, not a pill. */
 .arrow, .photo--circle, .btn[aria-busy="true"]::after, .lightbox .dialog__close,
-.nav__menu, .sheet__close, .dialog__close, .on-photo { corner-shape: round; }
-/* A BUTTON AND A FIELD ARE A PILL ON THE SUPERELLIPSE, as every control on his portfolio is (2026-10-13): its .ctl is
-   border-radius 999px with corner-shape: var(--corner), which draws a soft rounded box, not a round-ended capsule. For
-   a day (v35) they opted out of the superellipse to be Some Wins' round capsules; the header now matches his site. */
+.nav__menu, .sheet__close, .dialog__close, .on-photo, .btn, .input { corner-shape: round; }
+/* A BUTTON AND A FIELD ARE CAPSULES (2026-12-27, Jayden: "similar to the somewins main cta"): the app's PrimaryCapsule has
+   round ends. They were pills on the superellipse, his portfolio's shape, from 2026-10-13. */
 /* no grey tap flash: every control here has its own press on :active, and the system highlight drew a rectangle over
    rounded ones */
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; background: var(--bg); }
@@ -48,7 +47,7 @@ ul { margin: 0; padding: 0; list-style: none; }
    change of ground is the break. On a grey band a field or a soft control takes the white, or it would vanish. It was
    one white page with --section-y between sections, the ring 1.4 times that as the page's one break. */
 main > section + section, .close { margin-top: 0; }
-.tell, .section.ring, .method, .voices-sec, .close { padding-block: var(--section-y); }
+.tell, .section.ring, .voices-sec { padding-block: var(--section-y); }
 .band { background: var(--band); --bg-raised: var(--bg-overlay); }
 /* the twelve-column grid every section lays out on */
 .grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--grid-gap); }

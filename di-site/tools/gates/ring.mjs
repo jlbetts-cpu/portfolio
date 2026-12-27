@@ -61,10 +61,13 @@ for (const [w, h] of VP) {
   await pg.mouse.move(away[0], away[1]); await pg.waitForTimeout(900);
   const r0 = await angle(); await pg.waitForTimeout(400); const r1 = await angle();
   const resumes = r1 - r0 > 0.5;
+  // the scroll's own part of the turn (2026-12-27): the drift goes the other way, and with the flow on true time it took back as much
+  // as the frames were slow, so a sound page read 11.7 against the 12
+  const pushed = () => pg.evaluate(() => window.__di.flow.scrollAngle);
   // a hand's scroll arrives a frame at a time: five 60px steps, 300px in all, turn it well past the drift. It was one
   // 300px scrollBy until 2026-10-16, when single jumps of more than 160px stopped pushing the flow as a scroll (Tab, an
   // anchor or find-in-page had spun the ring 81° at a jump): the old check would now be measuring a jump
-  const s0 = await angle(); await pg.evaluate(async () => { for (let i = 0; i < 5; i++) { scrollBy(0, -60); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); } }); await pg.waitForTimeout(700); const s1 = await angle();
+  const s0 = await pushed(); await pg.evaluate(async () => { for (let i = 0; i < 5; i++) { scrollBy(0, -60); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); } }); await pg.waitForTimeout(700); const s1 = await pushed();
   const scrollTurns = Math.abs(s1 - s0) > 12;
   // and a jump is not a scroll: 900px in one event turns it no more than a brisk scroll would (160px, 14.4°) plus drift
   await pg.evaluate(() => { const s = document.querySelector('.ring__stage'); scrollTo(0, scrollY + s.getBoundingClientRect().top + s.offsetHeight / 2 - innerHeight / 2); }); await pg.waitForTimeout(1200);

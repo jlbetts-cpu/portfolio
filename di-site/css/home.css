@@ -1,38 +1,6 @@
 /* Home page: the hero masthead, what Developmental Improvisation is, who Linda is, the quote ring, the voices and
    the closing field. Six sections on the same twelve columns and the same superellipse corner; one photograph shape. */
 
-/* ---------- Hero — a masthead, on the page ----------
-   Linda's brief: far too busy, too many images, and the logo more prevalent. The fifteen drifting photographs are
-   gone. What is left is the order an institution opens in — the mark, the claim, the one action, the figures —
-   centred, and now with NO PANEL UNDER IT. "Does the hero really need to be in a container? less is so much more."
-   No: a raised box around type is a box drawn for its own sake, and taking it away leaves the mark and the line
-   sitting on the page, which is what a masthead is. The surfaces that are left are the ones that are objects — the
-   quote cards, the sign-up — and that is a cleaner rule than the field it replaced. */
-/* THE HERO IS THE FIRST SCREEN. Jayden: "make sure there is more space from the hero and the carousel — you should be
-   able to barely see that it's under the hero." So the hero is the viewport's height less a peek, with its content
-   centred in it, and the reel of photographs begins exactly at the peek: its top shows at the foot of the first
-   screen, a hint of photographs rather than a row of them.
-   svh, not vh, on a phone: the small viewport is the one with the address bar showing, which is the first screen a
-   phone actually shows — and it sits behind @supports, because a var() declaration with a unit the browser does not
-   know falls to unset at computed time rather than back to the vh line above it. */
-.hero { --peek: clamp(48px, 7vh, 72px); display: flex; flex-direction: column; justify-content: center; box-sizing: border-box;
-  min-height: calc(100vh - var(--peek)); padding-top: calc(var(--nav-h) + var(--grid-gap) + var(--sp-6)); padding-bottom: var(--sp-8); }
-@supports (height: 100svh) { .hero { min-height: calc(100svh - var(--peek)); } }
-.hero > .container { width: 100%; }   /* a flex item with auto side margins shrinks to its content; the column must stay the page's */
-/* the mark is the one element in the hero sized by the screen's HEIGHT as well as its width (17vh): on a 1280×720
-   laptop the hero's content was 503px of a 720px screen and the mark sat 22px under the header. */
-.hero__panel { --hero-col: min(100%, 900px); display: grid; justify-items: center; text-align: center; gap: var(--sp-6); }
-/* The mark is the biggest single object in the hero, which is the point of Linda's brief, and it is in THE BRAND'S
-   OWN COLOURS again (2026-10-12): "like the normal colors maybe with a premium shine instead of being black." For two
-   rounds it was ink with the palette sweeping across it; now the palette is the mark, as the logo file draws it, and
-   what moves is light — a narrow white glint, masked to the mark's own shape, that crosses it and is gone, every six
-   seconds. It is the one gradient on this site, and it is light, not colour.
-   And it turns to face the pointer, wherever the pointer is on the page (feedhippo.com): ±30° across and ±20° up and
-   down, eased, back to face the visitor when the pointer leaves, a slow sway on a phone. The glint is tied to the
-   turn: tilting the mark slides the light across it, the way a real surface catches it. */
-.hero__mark { width: clamp(104px, min(11vw, 17vh), 160px); display: grid; place-items: center; margin-bottom: var(--sp-8); perspective: 700px; }
-.hero__mark__spin { width: 100%; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); will-change: transform; }
-.hero__mark .logo { width: 100%; height: auto; overflow: visible; display: block; }
 /* The logo's palette, from tokens.css: every path is named for its part, and the hero, the curtain and the footer all
    draw from the same eight tokens. The star is drawn white in the file, for a dark ground; it was the ink for one
    round on the light page and Jayden: "make sure the star is also a color I dont like it black." It is gold, the
@@ -40,11 +8,7 @@
 .logo__orange { fill: var(--logo-orange); } .logo__pink { fill: var(--logo-pink); } .logo__magenta { fill: var(--logo-magenta); }
 .logo__yellow { fill: var(--logo-yellow); } .logo__violet { fill: var(--logo-violet); } .logo__green { fill: var(--logo-green); }
 .logo__sky { fill: var(--logo-sky); } .logo__star { fill: var(--logo-star); }
-.logo--hero .logo__glare { transform: translateX(calc(var(--glare, 0) * 1px)); }
-.logo--hero .logo__shine { opacity: .85; transform: translateX(-460px); animation: mark-glint 6s var(--ease-in-out) 1.2s infinite; }
-@keyframes mark-glint { 0% { transform: translateX(-460px); } 26% { transform: translateX(1180px); } 100% { transform: translateX(1180px); } }
-@media (prefers-reduced-motion: reduce) { .logo--hero .logo__shine { animation: none; } }
-@media (prefers-reduced-motion: reduce) { .hero__mark__spin { transform: none; } }
+
 
 
 
@@ -105,16 +69,6 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 22'%3E%3Crect x='4' y='7.5' width='10' height='7' rx='1.6' fill='%23fff'/%3E%3C/svg%3E") 0 0 / var(--pitch) var(--edge) repeat-x, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 22'%3E%3Crect x='4' y='7.5' width='10' height='7' rx='1.6' fill='%23fff'/%3E%3C/svg%3E") 0 100% / var(--pitch) var(--edge) repeat-x, var(--film); }
 .reel .photo { border-radius: 2px; }
 @media (hover: hover) { .reel .photo:hover img { transform: scale(1.035); } }
-.hero__title { font-family: var(--font-display); font-size: var(--fs-display); line-height: var(--lh-display); letter-spacing: var(--ls-display); font-weight: 600; color: var(--ink); text-wrap: balance; max-width: var(--hero-col); }
-/* ONE COLOUR. The second half of the claim was set a tier down (v24) and Jayden asked why: "why is emotional
-   understanding greyed out." There was no good answer — the grey was a device borrowed from product headlines, and
-   here it said that half of Linda's claim mattered less, when emotional understanding is half of what the method is
-   for. The whole line is ink. What stays from that round is the break: "& emotional understanding" starts its own line
-   from 600px up, which is where the sentence turns, and on a phone a no-break space keeps the ampersand with it. */
-@media (min-width: 600px) { .hero__title__line { display: block; } }
-@media (min-width: 1100px) { .hero__title { max-width: 21em; } }
-.hero__act { margin-top: var(--sp-10); }   /* the claim and its one action; the caption that sat between them went on 2026-10-13 */
-
 /* ---------- The two sections ----------
    What Developmental Improvisation is, and who Linda is. One shape used twice, the first on a grey band and the second
    on white. This replaced four clickable cards and the reader
@@ -142,7 +96,6 @@
   .tell__row { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .tell__copy { order: 0; grid-column: span 7; grid-row: 1; min-height: 560px; }
   .tell__figure { grid-column: span 5; grid-row: 1; }
-  #about .tell__copy { grid-column: 1 / span 7; } #about .tell__figure { grid-column: 8 / span 5; }
   #founder .tell__figure { grid-column: 1 / span 5; } #founder .tell__copy { grid-column: 6 / span 7; }
   .tell__figure .photo { aspect-ratio: auto; min-height: 100%; }
   /* The row is as tall as the words need, and never under 560: the picture fills it and adds nothing of its own.
@@ -152,67 +105,6 @@
   /* the film is drawn at the width that makes it the other rows' 560 at its own 9:16, and the words take the rest */
   #china .tell__row { grid-template-columns: minmax(0, 1fr) 315px; }
   #china .tell__copy { grid-column: 1; } #china .tell__figure { grid-column: 2; }
-}
-
-/* ---------- The 3-5-3: what Linda teaches, drawn (2026-11-18) ----------
-   The layout is the name: three large cards, five small ones, then one wide card. Each is a drawing and a few words,
-   on the band's grey inside this white section, at the photographs' radius. A card is a ground, never a line or a
-   shadow (the page's three lines stay three). The drawings are flat shapes in the logo's eight colours: they are the
-   only colour in the section, and they sit inside the cards, never in the chrome. */
-.method__head { display: grid; justify-items: center; gap: var(--sp-4); text-align: center; margin-bottom: clamp(40px, 4.4vw, 64px); }
-.method__title { font-family: var(--font-display); font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: var(--ls-h1); font-weight: 600; color: var(--ink); text-wrap: balance; }
-.method__lead { font-size: var(--fs-read); line-height: var(--lh-read); color: var(--ink); max-width: 34em; text-wrap: balance; }
-/* SOME WINS' TILES (2026-11-17, "the 353 section does not look good or premium"). One grid of nine, Some Wins' gutter
-   between every tile so they read as one piece rather than three labelled rows of feature cards: each tile's words at
-   its top left, small and in the ink, and its drawing standing on the tile's floor, large. The sizes carry the
-   structure the row labels used to: three tall phases, five square pillars, one wide trifecta. 30 columns from 1024
-   (10 for a phase, 6 for a pillar), 6 from 768 (three pillars, then two), 2 on a phone. */
-.method__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--tile-gap); margin: 0; padding: 0; list-style: none; }
-.method__card { display: flex; flex-direction: column; gap: var(--sp-6); padding: var(--sp-6); border-radius: var(--r-tile); background: var(--band); text-align: left; transition-delay: calc(var(--stagger) * var(--d, 0)); }
-.method__card--phase, .method__card--wide { grid-column: span 2; }
-.method__card--pillar { aspect-ratio: 1; place-self: stretch; }   /* square at the least, and every tile in a row as tall as
-   its tallest: with a ratio, "normal" alignment is start, so a two-line name made its tile 9px taller than the next;
-   stretched one way only, the ratio then sized the width off the height and pushed the page 37px sideways on a phone */
-.method__card--pillar:nth-of-type(8) { grid-column: span 2; aspect-ratio: auto; }   /* the fifth, across: square it was a screen tall */
-@media (min-width: 768px) {
-  .method__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .method__card--phase, .method__card--pillar { grid-column: span 2; }
-  .method__card--pillar:nth-of-type(7), .method__card--pillar:nth-of-type(8) { grid-column: span 3; aspect-ratio: auto; }
-  .method__card--wide { grid-column: 1 / -1; }
-  .method__card--phase, .method__card--wide { padding: var(--sp-8); }
-}
-@media (min-width: 1024px) {
-  .method__grid { grid-template-columns: repeat(30, minmax(0, 1fr)); }
-  .method__card--phase { grid-column: span 10; }
-  .method__card--pillar, .method__card--pillar:nth-of-type(7), .method__card--pillar:nth-of-type(8) { grid-column: span 6; aspect-ratio: 1; }
-}
-.method__words { display: grid; gap: var(--sp-1); }
-.method__step { font-size: var(--fs-ui); line-height: 1.4; color: var(--ink); }
-.method__name { font-family: var(--font-display); font-size: var(--fs-h3); line-height: var(--lh-h3); letter-spacing: var(--ls-h3); font-weight: 600; color: var(--ink); text-wrap: balance; }
-.method__line { font-size: var(--fs-body); line-height: 1.45; color: var(--ink); text-wrap: pretty; max-width: 22em; }
-.method__card--pillar .method__name { font-size: 1.0625rem; line-height: 1.3; letter-spacing: -0.005em; }
-/* the renders (2026-11-17, "Rendered 3D objects"): sized by HEIGHT, so a tall cocoon and a long caterpillar stand at one
-   scale on their floors, and never wider than the tile */
-.method__pic { display: block; margin-top: auto; align-self: center; max-width: 100%; }
-.method__art { display: block; width: auto; max-width: 100%; height: 100%; object-fit: contain; }   /* object-fit: a narrow tile squeezes the width, never the shape */
-.method__card--phase .method__pic { height: clamp(160px, 15vw, 220px); }
-.method__art--small { height: clamp(64px, 6.4vw, 92px); }
-.method__art--venn { height: clamp(200px, 22vw, 280px); }
-/* The trifecta is where the three phases and five pillars arrive, so from 768 it is the section's one centred tile: the
-   line at the sections' headline size over the Venn, on the axis the section's own head opens on. It was the other
-   tiles' shape stretched across, the words small in the top-left corner and the Venn pushed against the right edge,
-   with 900 by 300 of empty ground between them (2026-11-18, "the trifecta one looks a bit off"). A phone keeps the
-   left-reading stack every other tile has. */
-@media (min-width: 768px) {
-  .method__card--wide { align-items: center; text-align: center; gap: var(--sp-8); padding-top: var(--sp-12); }
-  .method__card--wide .method__words { justify-items: center; gap: var(--sp-2); }
-  .method__card--wide .method__name { font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: var(--ls-h1); }
-  .method__card--wide .method__line { font-size: var(--fs-read); line-height: var(--lh-read); max-width: none; }
-  .method__card--wide .method__pic { margin-top: 0; }
-}
-@media (max-width: 767px) {
-  .method__head { justify-items: start; text-align: left; } .method__lead { text-wrap: pretty; }   /* a phone reads from the left, as the sections above do */
-  .method__card--phase .method__pic { height: 180px; }
 }
 
 /* ---------- Her work in China: the film (2026-10-16) ----------
@@ -285,17 +177,20 @@ html:not(.js) .film__poster, html:not(.js) .film__play { display: none; }
    words are: Some Wins' corner and gutter, the quote at its top, the person on its floor, so on a row the names still
    line up along the bottom. The opening mark sits inline: a tile's padding is its edge, there is no margin to hang in. */
 .voices { gap: var(--tile-gap); }
-.voice { padding: var(--sp-6); border-radius: var(--r-tile); background: var(--band); }
-.band .voice { background: var(--bg); }
-@media (min-width: 760px) { .voice { padding: var(--sp-8); } }
 .voices > .voice { grid-column: 1 / -1; transition-delay: calc(var(--stagger) * var(--d, 0)); }
-.voice { display: flex; flex-direction: column; color: var(--ink); }
-.voice__quote { font-size: var(--fs-quote); line-height: var(--lh-quote); letter-spacing: var(--ls-quote); color: var(--ink); text-wrap: pretty; }
+.voice { position: relative; display: flex; flex-direction: column; padding: 0 var(--sp-6) var(--sp-6); border-radius: var(--r-tile); overflow: hidden; isolation: isolate; background: var(--sky-night); }
+/* the sky at night, each card its own piece of it; and the stars, hung from the top of the card on their cords */
+.voice__sky { position: absolute; inset: 0; z-index: -1; } .voice__sky img { position: absolute; inset: 0; width: 100%; height: 124%; object-fit: cover; object-position: 0% 100%; }
+.voice:nth-child(2) .voice__sky img { object-position: 52% 100%; } .voice:nth-child(3) .voice__sky img { object-position: 100% 100%; }
+.voice__stars { position: relative; margin: 0 calc(var(--sp-6) * -1); aspect-ratio: 1600 / 760; }
+.voice__stars .thing { width: 100%; }
+.voice__quote { margin-top: var(--sp-6); font-size: var(--fs-quote); line-height: var(--lh-quote); letter-spacing: var(--ls-quote); text-wrap: pretty; }
 .voice__quote::before { content: "\201C"; }
 .voice__quote::after { content: "\201D"; }
-.voice__who { margin-top: auto; padding-top: var(--sp-6); }
-.voice__name { font-size: var(--fs-small); font-weight: 600; color: var(--ink); line-height: 1.4; }
-.voice__role { font-size: var(--fs-caption); color: var(--ink); line-height: 1.4; }
+.voice__who { margin-top: auto; padding-top: var(--sp-8); }
+.voice__name { font-size: var(--fs-read); font-weight: 600; line-height: 1.4; }
+.voice__role { font-size: var(--fs-small); line-height: 1.4; }
+@media (min-width: 760px) { .voice { padding: 0 var(--sp-8) var(--sp-8); } .voice__stars { margin-inline: calc(var(--sp-8) * -1); } }
 @media (min-width: 1024px) { .voices > .voice { grid-column: span 4; } }
 /* FROM THE LEFT (2026-11-19, "the testimonials section ... just dont feel organized"). They were centred on 2026-10-14
    because every section was then; since the sections became Some Wins' tiles on 2026-11-17 everything above reads from
@@ -303,40 +198,6 @@ html:not(.js) .film__poster, html:not(.js) .film__play { display: none; }
    the section is named the way the 3-5-3 is (a centred head over left-reading tiles). A tablet shows one tile per row
    in a 36em column on the centre line, under the centred head. */
 @media (min-width: 768px) and (max-width: 1023px) { .voices > .voice { max-width: 36em; width: 100%; justify-self: center; } }
-
-/* ---------- The closing section ----------
-   The closing line and the newsletter: the last thing the page says, three bands of type with nothing round them. The
-   ways to reach Linda went down into the footer on 2026-10-13, when the footer became his portfolio's. */
-.close__body { color: var(--ink); }
-.close__grid { align-items: start; row-gap: var(--sp-12); }
-/* SOME WINS' STATEMENT (2026-11-17, "Word-by-word statement"): Linda's closing line, its words lighting from the
-   quiet ink to the ink one after another as it is read up the screen (js/somewins.js sets --lit on each). In the ink
-   where nothing dims it: no script, or reduced motion, and the line is simply there. */
-.close__lead { grid-column: 1 / -1; font-family: var(--font-display); font-size: clamp(1.75rem, 1.2rem + 1.5vw, 2.25rem); line-height: 1.22; letter-spacing: -0.02em; font-weight: 600; color: var(--ink); max-width: 16em; text-wrap: balance; }
-.close__lead span { color: color-mix(in srgb, var(--ink) calc(var(--lit, 1) * 100%), var(--ink-3)); transition: color .2s linear; }
-@media (prefers-reduced-motion: reduce) { .close__lead span { color: var(--ink); transition: none; } }
-.close__sign { grid-column: 1 / -1; }
-/* SOMEONE WHO HAS SUBSCRIBED IS NOT ASKED AGAIN (2026-10-14). The head script marks the page .subscribed from the stored
-   answer; the sign-up gives way to one quiet line, and every Subscribe button, the hero's included, goes. Only on the
-   next visit: on the visit itself the button's own "Subscribed" is the answer, and nothing moves under the hand. */
-.close__done { display: none; }
-.subscribed .close__sign, .subscribed .hero__act, .subscribed [data-open-dialog] { display: none; }
-.subscribed .close__done { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-read); line-height: var(--lh-read); color: var(--ink); }
-.close__done .icon { width: 1.1em; height: 1.1em; }
-.close__title { font-family: var(--font-display); font-size: var(--fs-h3); line-height: var(--lh-h3); letter-spacing: var(--ls-h3); font-weight: 600; color: var(--ink); margin-bottom: var(--sp-4); }
-/* centred on a phone and a tablet: the line, then the newsletter under it, on the page's centre line */
-.close__grid { justify-items: center; text-align: center; }
-.close__lead { margin-inline: auto; }
-.close__sign { width: min(520px, 100%); }
-/* SPLIT FROM 1200 (2026-11-19, picked with the tiles): the line on the left and the newsletter on the right, their
-   floors on one line, so the close stands on the same two edges as the footer under it (identity left, links right)
-   instead of a narrow centred stack over a wide split one. Not narrower: on column 9 the email field is 146px at 900
-   and 183px at 1024, too short to see an address in; 260px at 1440. */
-@media (min-width: 1200px) {
-  .close__grid { justify-items: start; text-align: left; align-items: end; }
-  .close__lead { grid-column: 1 / span 6; margin-inline: 0; max-width: 12em; }
-  .close__sign, .subscribed .close__done { grid-column: 9 / span 4; width: 100%; }   /* column 9: where the footer's Menu starts */
-}
 
 /* ---------- The footer: his portfolio's ----------
    jaydenbetts.design, measured from its own source on 2026-10-13: one hairline the full width of the page (a boundary

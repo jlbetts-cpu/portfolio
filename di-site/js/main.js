@@ -22,25 +22,27 @@
      for everyone: data-di-theme="light" is written on the <html> element in the markup itself, so no script decides
      it and a host's own data-theme is never read. The dark token block in tokens.css is kept, unused. ---- */
 
-  /* ---- The curtain: the first load of a session. It waits for the fonts and the hero's first photographs, then parts.
-     Three things guarantee the site is never stuck behind it: a hard timeout, a floor on how long it can show, and
-     the fact that the page underneath is already laid out and scrollable the moment the halves leave. ---- */
+  /* ---- The curtain: every load, and every reload (2026-12-27, Jayden: "make sure the curtains come out with each reload"). It hangs for a breath, then it is drawn (js/curtain.js).
+     Three things guarantee the site is never stuck behind it: a hard timeout, a floor on how long it can show, and the
+     fact that the page underneath is already laid out the moment it opens. ---- */
   const curtain = $('.curtain');
   if (curtain && root.classList.contains('curtaining')) {
+    curtain.style.setProperty('--picture', `url("${new URL(curtain.dataset.cloth, document.baseURI).href}")`);
+    const cloth = window.DICurtain ? window.DICurtain.hang(curtain) : null;
     let opened = false;
+    const gone = () => { root.classList.remove('curtaining'); curtain.remove(); };
     const open = () => {
       if (opened) return; opened = true;
-      store.sset('di:curtain', '1');
-      curtain.classList.add('is-open');
-      setTimeout(() => { root.classList.remove('curtaining'); curtain.remove(); }, 1000);
+      curtain.classList.add('is-open'); document.dispatchEvent(new Event('di:open'));
+      // the cloth is drawn if it is hanging; if its picture is not here yet the two halves part instead, and nobody waits
+      if (cloth && cloth.ready()) { cloth.open(gone); setTimeout(gone, 2100); } else { if (cloth) cloth.drop(); setTimeout(gone, 1200); }
     };
-    // THE CURTAIN WAITS FOR THE TYPE, NOT THE PHOTOGRAPHS (2026-10-16). It waited on the About section's and the ring's
-    // first four photographs, a screen and more below the fold, so on a phone over Lighthouse's slow 4G it held the whole
-    // page until 2.27s for pictures nobody could see yet, and the claim painted at 2.36s; the font was there at 1.02s.
-    // Every photograph fades in over its own placeholder as it arrives (v45), so there is nothing for the curtain to hide.
-    const floor = new Promise(res => setTimeout(res, 620));
+    // THE CURTAIN WAITS FOR THE TYPE, NOT THE PICTURES (2026-10-16). It waited on photographs a screen and more below the
+    // fold, so on a phone over slow 4G it held the whole page until 2.27s. The painted places stand on their own sky's
+    // colour until they are here, so there is nothing for it to hide. The floor is 900ms: long enough to see it is cloth.
+    const floor = new Promise(res => setTimeout(res, 900));
     Promise.all([document.fonts ? document.fonts.ready : Promise.resolve(), floor]).then(open);
-    setTimeout(open, 2600);
+    setTimeout(open, 1500);
   }
 
   /* ---- Nav: it leaves going down and comes back going up, and takes a ground only once there is something under it.
@@ -48,11 +50,12 @@
      focus brings it back so it can never be reached while it is off screen. ---- */
   const nav = $('#nav');
   if (nav) {
-    let last = scrollY, queued = false;
+    let last = scrollY, queued = false; const skies = $$('[data-scene]');
     const upd = () => {
       queued = false;
       const y = Math.max(0, scrollY), d = y - last;
-      nav.classList.toggle('is-scrolled', y > 24);
+      // over a painted sky the header is white type in the sky; anywhere else it is the white bar
+      nav.classList.toggle('on-paint', skies.some((el) => { const r = el.getBoundingClientRect(); return r.top <= 8 && r.bottom >= 72; }));
       if (y < 120) { nav.classList.remove('is-hidden'); last = y; return; }
       if (Math.abs(d) < 6) return;              // under the threshold, keep `last` so a slow scroll still accumulates
       nav.classList.toggle('is-hidden', d > 0);
@@ -69,7 +72,7 @@
      screen, which is the foot of the page. The hero, the strip, the ring and the sign-up name nothing. ---- */
   const navLinks = $$('.nav__links a, .sheet__links a');
   if (navLinks.length && 'IntersectionObserver' in window) {
-    const ZONE = { about: '#about', founder: '#about', voices: '#voices' };
+    const ZONE = { about: '#about', founder: '#about', method: '#about', voices: '#voices' };   // the 3-5-3 is what it is about too
     let onLine = null, footWhole = false;
     const mark = () => {
       const at = footWhole ? '#contact' : onLine;
@@ -82,7 +85,7 @@
       onLine = (el && ZONE[el.id]) || null;
       mark();
     }, { rootMargin: '-45% 0px -54% 0px' });
-    $$('#top, #about, #founder, #quote, #voices, .close').forEach(el => line.observe(el));
+    $$('#top, #about, #founder, #quote, #method, .breath, #china, #voices, .close').forEach(el => line.observe(el));
     const foot = $('#contact');
     if (foot) new IntersectionObserver(([en]) => { footWhole = en.intersectionRatio > .95; mark(); }, { threshold: [0, .95, 1] }).observe(foot);
   }
@@ -98,7 +101,9 @@
     const listeners = new Set();
     const emit = () => { for (const fn of listeners) fn(angle, sAngle); };
     const frame = (t) => {
-      const dt = lastT ? Math.min(.05, (t - lastT) / 1000) : 0; lastT = t;
+      // true time, up to .4s a frame: capped at .05 it ran the hold and the drift up to eight times slow whenever frames
+      // were long, so a strip that was pointed at kept sliding (2026-12-27). Every step below is an exact exponential, so a long one is safe
+      const dt = lastT ? Math.min(.4, (t - lastT) / 1000) : 0; lastT = t;
       hold += ((holds.size ? 0 : 1) - hold) * (1 - Math.exp(-dt / .18));
       if (hold < .005) hold = 0; else if (hold > .995) hold = 1;
       target += drift * hold * dt;
@@ -333,51 +338,27 @@
     window.__di_reel = { get by() { return by; }, get len() { return len; }, get px() { return px; } };   // test hook
   }
 
-  /* ---- The mark: black, with the palette sweeping over it, and it turns to face the pointer ----
-     Anywhere on the page, not only over the mark: the offset from the mark's centre, as a fraction of the room
-     between the mark and that edge of the window, is the angle. It eases toward that with a short time constant, so it follows like something with a
-     little weight rather than snapping to the cursor. A flat mark turned far enough shows its edge, so it is held
-     to ±30° across and ±20° up and down. With no hovering pointer it sways slowly on the flow instead, so a phone
-     still sees an object rather than a picture of one. The glint's offset is tied to the same angles. ---- */
+  /* ---- The mark (2026-12-27: "more like clean and optimized to the new style") ----
+     It moves twice and otherwise stands still. It arrives as the curtain opens: the ring of people comes round into
+     place and "di" settles inside it. And it answers a hand, as every thing on the page does: point at it or tap it and the people go
+     round once and the star catches the light. Transforms only, run by the browser and not by a loop of ours. It was a
+     tilt that followed the pointer across the whole page, and a glint every six seconds. ---- */
   const mark = $('[data-mark]');
-  if (mark && !reduced.matches) {
-    const MAX_Y = 30, MAX_X = 20, TAU = .2;
-    const hover = matchMedia('(hover: hover) and (pointer: fine)');
-    let ry = 0, rx = 0, ty = 0, tx = 0, raf = 0, last = 0, box = null;
-    const paint = () => {
-      mark.style.setProperty('--ry', ry.toFixed(2) + 'deg');
-      mark.style.setProperty('--rx', rx.toFixed(2) + 'deg');
-      // the rect is twice the mark's width and carries two bands, so a sweep of one mark-width covers every state
-      // the glint rides the turn: tilting the mark slides the light across it, up to ±120 user units
-      mark.style.setProperty('--glare', (ry * 4 - rx * 2).toFixed(1));
+  if (mark && !reduced.matches && mark.animate) {
+    const people = $('.logo__people', mark), di = $('.logo__di', mark), star = $('.logo__star', mark), SETTLE = 'cubic-bezier(.22, 1, .36, 1)';
+    const arrive = () => {
+      people.animate([{ transform: 'rotate(-120deg) scale(.82)', opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'none', opacity: 1 }], { duration: 1400, delay: 160, easing: SETTLE, fill: 'backwards' });
+      di.animate([{ transform: 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 800, delay: 480, easing: SETTLE, fill: 'backwards' });
+      star.animate([{ transform: 'scale(0) rotate(-90deg)' }, { transform: 'scale(1.35) rotate(0deg)', offset: .6 }, { transform: 'none' }], { duration: 620, delay: 980, easing: 'ease-out', fill: 'backwards' });
     };
-    const tick = (t) => {
-      const dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
-      const k = 1 - Math.exp(-dt / TAU);
-      ry += (ty - ry) * k; rx += (tx - rx) * k;
-      paint();
-      if (Math.abs(ty - ry) < .02 && Math.abs(tx - rx) < .02) { raf = 0; return; }
-      raf = requestAnimationFrame(tick);
+    let going = null;
+    const round = () => {
+      if (going || root.classList.contains('motion-paused')) return;
+      going = people.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 1500, easing: 'cubic-bezier(.45, .05, .15, 1)' }); going.onfinish = going.oncancel = () => { going = null; };
+      star.animate([{ transform: 'none' }, { transform: 'scale(1.45) rotate(90deg)', offset: .4 }, { transform: 'scale(1) rotate(90deg)' }], { duration: 900, delay: 260, easing: 'ease-in-out' });
     };
-    const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
-    const place = () => { const r = mark.getBoundingClientRect(); box = [r.left + r.width / 2 + scrollX, r.top + r.height / 2 + scrollY]; };
-    place(); addEventListener('resize', place); addEventListener('load', place);
-    addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch') return;
-      // each side is normalised by the room on that side, so the edge of the window is the full turn in every
-      // direction — the mark sits high in the viewport, and halving the height made "up" a third of "down"
-      const cx = box[0] - scrollX, cy = box[1] - scrollY, dx = e.clientX - cx, dy = e.clientY - cy;
-      ty = clamp(dx / Math.max(1, dx < 0 ? cx : innerWidth - cx), -1, 1) * MAX_Y;
-      tx = -clamp(dy / Math.max(1, dy < 0 ? cy : innerHeight - cy), -1, 1) * MAX_X;
-      wake();
-    }, { passive: true });
-    // the pointer leaving the window is the pointer going away: the mark comes back to face the visitor
-    document.documentElement.addEventListener('mouseleave', () => { ty = 0; tx = 0; wake(); });
-    flow.on((a) => {
-      if (!hover.matches) { ty = Math.sin(a * Math.PI / 45) * MAX_Y * .5; tx = 0; wake(); }   // one sway every 24s at rest
-      else if (!raf) paint();
-    });
-    paint();
+    mark.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') round(); }); mark.addEventListener('click', round);
+    if (root.classList.contains('curtaining')) document.addEventListener('di:open', arrive, { once: true });
   }
 
   /* ---- The quote ring: shaped photographs on a circle, upright, turning with the flow ---- */

@@ -15,7 +15,7 @@ const page = async (opts, css) => {
   const ctx = await b.newContext({ viewport: opts.viewport || { width: 1440, height: 900 }, contrast: opts.contrast || 'no-preference' });
   const pg = await ctx.newPage();
   if (opts.transparency) { const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] }); }
-  await pg.addInitScript((f) => { try { sessionStorage.setItem('di:curtain', '1'); } catch {} if (f) document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = f + 'px'; }); }, opts.font || 0);
+  await pg.addInitScript((f) => { try { sessionStorage.setItem('di:curtain', 'off'); } catch {} if (f) document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = f + 'px'; }); }, opts.font || 0);
   await pg.goto(URL); await pg.waitForTimeout(700);
   if (css) await pg.addStyleTag({ content: css });
   return { ctx, pg };
@@ -28,10 +28,11 @@ const edges = (pg) => pg.evaluate(() => {
   const ring = (el) => { const m = getComputedStyle(el).boxShadow.match(/rgba?\([^)]*\)/); return m ? parse(m[0]) : null; };
   const ground = (el) => { let e = el.parentElement; while (e) { const c = parse(getComputedStyle(e).backgroundColor); if (c.length && (c[3] === undefined || c[3] > 0)) return c.slice(0, 3); e = e.parentElement; } return [255, 255, 255]; };
   const edge = (el) => { const r = ring(el), g = ground(el); return r ? ratio(over(r, g), g) : 0; };
-  // the main action is filled since 2026-11-17 (Some Wins' liquid ink, picked by name): its edge is its own fill against
-  // the ground it stands on, so it is measured that way; an outlined control is still measured by its ring
-  const fill = (el) => { const c = parse(getComputedStyle(el).backgroundColor); return c.length && (c[3] === undefined || c[3] > 0) ? ratio(over(c, ground(el)), ground(el)) : 0; };
-  return { button: fill(document.querySelector('.hero__act .btn')), field: edge(document.querySelector('#nl-email')) };
+  // the main action was measured by its fill while it was liquid ink (2026-11-17); it is Some Wins' white button with a painted ring since 2026-12-27, standing on a painting: what has to be read is its
+  // label on its own white, and with more contrast asked for its ring is the ink, measured against the white inside it. The
+  // field is white on the night sky, so its fill is measured against that sky's own colour
+  const btn = document.querySelector('.hero__act .btn'), bs = getComputedStyle(btn), white = [255, 255, 255], sky = parse(getComputedStyle(document.querySelector('.scene--night')).backgroundColor).slice(0, 3), nl = document.querySelector('#nl-email');
+  return { label: ratio(parse(bs.color).slice(0, 3), white), button: ratio(over(parse(bs.borderTopColor), white), white), field: edge(nl), fieldFill: ratio(over(parse(getComputedStyle(nl).backgroundColor), sky), sky) };
 });
 
 // contrast
@@ -43,7 +44,7 @@ const edges = (pg) => pg.evaluate(() => {
 {
   const { ctx, pg } = await page({});
   const e = await edges(pg); await ctx.close();
-  check('by default the quiet edges are as they were (the main action is filled ink, 3:1 or more)', e.button >= 3 && e.field === 0, JSON.stringify(e));
+  check('by default the ring is the painted one, the label is read on its white, and the field on the night sky', e.label >= 7 && e.field === 0 && e.fieldFill >= 3, JSON.stringify(e));
 }
 // transparency
 {
@@ -61,8 +62,10 @@ const edges = (pg) => pg.evaluate(() => {
 }
 // text size
 {
-  const { ctx, pg } = await page({ viewport: { width: 390, height: 844 }, font: 24 }, selfTest ? ':root { --fs-display: clamp(2.5rem, 1rem + 4.2vw, 4.5rem) !important; }' : '');
-  const over = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const { ctx, pg } = await page({ viewport: { width: 390, height: 844 }, font: 24 }, selfTest ? '.hero__title { font-size: 3.5rem !important; }' : '');
+  // and no word is cut by the edge of the screen: the painted places clip what runs over them, so a headline too wide for the phone stopped
+  // showing up as a page that scrolls (2026-12-27)
+  const over = await pg.evaluate(() => { let far = document.documentElement.scrollWidth - innerWidth; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), r = document.createRange(); while (w.nextNode()) { const n = w.currentNode, e = n.parentElement; if (!n.textContent.trim() || !e.getClientRects().length || e.closest('script, style, .reel, dialog, .curtain, .sr-only, .skip')) continue; r.selectNodeContents(n); for (const q of r.getClientRects()) far = Math.max(far, Math.round(q.right - innerWidth), Math.round(-q.left)); } return far; });
   await ctx.close();
   check('text at 24px: a phone does not scroll sideways', over <= 0, `${over}px`);
 }

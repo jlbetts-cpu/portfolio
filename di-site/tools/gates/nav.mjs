@@ -1,7 +1,7 @@
-// Gate: the header leaves going down and comes back going up. It is a floating pill (2026-10-13, his pick of five):
-// the pill has its solid ground (no blur since "lets make it more clean remove the blur") and its 1px edge at the top
-// of the page and wherever it shows; past the fold a
-// downward scroll takes it off screen and any upward scroll brings it straight back;
+// Gate: the header leaves going down and comes back going up. It was a floating pill from
+// 2026-10-13; since 2026-12-27 ("The header also i feel like needs to be redesigned to fit and the ui elements to be
+// cleaner") it has two states: over a painted sky it is white words in the sky, with no ground and no edge of its own, and
+// over the page it is a solid white bar, no blur, with one hairline under it. Past the fold a downward scroll takes it off screen and any upward scroll brings it straight back;
 // keyboard focus reveals it wherever it is, so a tab stop can never sit off screen. Both viewports.
 // Since 2026-10-14 it also shows where you are (his pick): the link for the section being read is the second weight,
 // with aria-current, and nothing else. Read at six places down the page at 1440: nothing on the hero, About on either
@@ -19,13 +19,13 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const pg = await open(b, w, h);
   if (selfTest) await pg.evaluate(() => { const n = document.querySelector('#nav'); n.classList.remove = () => {}; n.classList.toggle = () => {}; });
   const st = () => pg.evaluate(() => {
-    const n = document.querySelector('#nav'), r = n.getBoundingClientRect(), cs = getComputedStyle(n), pill = getComputedStyle(n.querySelector('.nav__bar'));
-    return { hidden: n.classList.contains('is-hidden'), ground: /^rgb\(/.test(pill.backgroundColor) && pill.backdropFilter === 'none', line: pill.boxShadow !== 'none', top: Math.round(r.top), fixed: cs.position };
+    const n = document.querySelector('#nav'), r = n.getBoundingClientRect(), cs = getComputedStyle(n), sky = n.classList.contains('on-paint');
+    return { hidden: n.classList.contains('is-hidden'), bare: sky && /, 0\)$/.test(cs.backgroundColor) && cs.boxShadow === 'none' && cs.color === 'rgb(255, 255, 255)', bar: !sky && /^rgb\(255, 255, 255\)$/.test(cs.backgroundColor) && cs.backdropFilter === 'none' && cs.boxShadow !== 'none' && cs.color !== 'rgb(255, 255, 255)', top: Math.round(r.top), fixed: cs.position };
   });
   const at = async (y) => { await pg.evaluate(v => scrollTo(0, v), y); await pg.waitForTimeout(500); return st(); };
   const top = await st();
-  const down = await at(1400);
-  const up = await at(1200);
+  const ab = await pg.evaluate(() => Math.round(document.querySelector('#about').getBoundingClientRect().top + scrollY)); const down = await at(ab + 300);
+  const up = await at(ab + 100);
   const back = await at(0);
   await at(2000); await at(2700);
   const wasHidden = (await st()).hidden;
@@ -34,10 +34,10 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const focusBack = wasHidden && !(await st()).hidden;
   const r = {
     fixed: top.fixed === 'fixed',
-    barAtTop: !top.hidden && top.ground && top.line && top.top === 0,
+    bareOnTheSky: !top.hidden && top.bare && top.top === 0,
     leavesDown: down.hidden && down.top < -20,
-    comesBackUp: !up.hidden && up.top === 0 && up.ground,
-    barBackAtTop: !back.hidden && back.ground && back.line,
+    comesBackUp: !up.hidden && up.top === 0 && up.bar,
+    bareAgainAtTop: !back.hidden && back.bare,
     focusBack,
   };
   const ok = Object.values(r).every(Boolean);
@@ -57,7 +57,7 @@ await pg.close();
 // mark at 26px beside a bold wordmark did not hold; this gate asserted that until he asked for the logo back.
 if (!selfTest) {
   const lp = await open(b, 1440, 900);
-  const lo = await lp.evaluate(() => ({ inHeader: document.querySelectorAll('.nav [data-theme-set], .nav [data-theme-toggle]').length, inFooter: document.querySelectorAll('#contact [data-theme-set]').length, markInBrand: document.querySelectorAll('.nav__brand svg').length, markInk: (() => { const g = document.querySelector('.nav__brand svg'); return !!g && getComputedStyle(g).color === getComputedStyle(document.querySelector('.hero__title')).color && !!g.querySelector('use[href="#mark"]'); })(), brand: document.querySelector('.nav__brand').textContent.trim() }));
+  const lo = await lp.evaluate(() => ({ inHeader: document.querySelectorAll('.nav [data-theme-set], .nav [data-theme-toggle]').length, inFooter: document.querySelectorAll('#contact [data-theme-set]').length, markInBrand: document.querySelectorAll('.nav__brand svg').length, markInk: (() => { const g = document.querySelector('.nav__brand svg'); return !!g && getComputedStyle(g).color === getComputedStyle(document.querySelector('.nav__brand')).color && !!g.querySelector('use[href="#mark"]'); })(), brand: document.querySelector('.nav__brand').textContent.trim() }));
   const loOk = lo.inHeader === 0 && lo.inFooter === 0 && lo.markInBrand === 1 && lo.markInk && lo.brand === 'Developmental Improvisation';
   allOk = allOk && loOk;
   report('nav: the brand is the black-and-white logo and the name; no theme switch anywhere (light only)', loOk, JSON.stringify(lo));
@@ -73,7 +73,7 @@ const where = async (bug) => {
   const want = [['top', 0, ''], ['about', sec['#about'] + 100, 'About'], ['founder', sec['#founder'] + 300, 'About'], ['ring', sec['#quote'] + 200, ''], ['voices', sec['#voices'] - 200, 'Testimonials'], ['foot', H, 'Contact']];
   const seen = [], widths = [];
   for (const [n, y, cur] of want) {
-    await wp.evaluate(v => scrollTo(0, v), y); await wp.waitForTimeout(450);
+    await wp.evaluate(v => scrollTo(0, v), y); await wp.waitForTimeout(900);
     const r = await wp.evaluate(() => { const ls = [...document.querySelectorAll('.nav__links a')]; return { cur: ls.filter(a => a.hasAttribute('aria-current')).map(a => a.textContent).join(','), bold: ls.filter(a => getComputedStyle(a).fontWeight === '600').map(a => a.textContent).join(','), w: ls.map(a => a.getBoundingClientRect().width) }; });
     seen.push([n, r.cur, r.cur === cur && r.bold === cur]); widths.push(r.w);
   }

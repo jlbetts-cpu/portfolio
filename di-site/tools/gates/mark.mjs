@@ -1,60 +1,31 @@
-// Gate: the hero mark turns to face the pointer, anywhere on the page. Pointer right of it → it faces right; left →
-// left; above → it looks up. It never passes ±30° across or ±20° up and down (past that a flat mark shows its edge),
-// it comes back to face the visitor when the pointer leaves the window, and under reduced motion it does not turn.
-// The angle is read from the COMPUTED transform of the element that turns, not from the custom property the script
-// writes — a property that is set but never applied is exactly the failure a var-only check would wave through.
-// --self-test: pins the turning element's transform to none, which "turns" must catch.
+// Gate: the hero's mark (2026-12-27, Jayden: "the logo to be more clear maybe like a dark space so the di can actually sit on
+// something", "update the di logo movement to be more like clean", "i don't think the logo should be painted").
+//   1. IT STANDS STILL. Nothing on it is animating once it has arrived, and a pointer crossing the page does not move it.
+//      It was a tilt that followed the pointer everywhere and a glint every six seconds, and this gate held it to both.
+//   2. IT ANSWERS A HAND. Point at it and the people go once round and come back to where they were, inside two seconds.
+//   3. IT IS CLEAR. The brand's own seven colours (the star is the ring's gold), every one of them 3 to 1 or better on the dark of the stage behind it, read
+//      from the pixels with the mark taken away. It is the clean vector and not a painted picture of it.
+//   4. Under reduced motion, or with the page's motion paused, it never moves.
+// --self-test: takes the backdrop's dark away and freezes the people; both have to be caught.
 import { browser, open, report } from './_lib.mjs';
-const selfTest = process.argv.includes('--self-test');
-const b = await browser();
-const pg = await open(b, 1440, 900, { theme: 'light' });
-if (selfTest) await pg.addStyleTag({ content: '.hero__mark__spin { transform: none !important; }' });
-// the turn, recovered from the matrix of rotateX(a)·rotateY(b): m31 = sin(b), and m23/m22 = tan(a)
-const angles = () => pg.evaluate(() => {
-  const t = getComputedStyle(document.querySelector('.hero__mark__spin')).transform;
-  if (!t || t === 'none') return { y: 0, x: 0, none: true };
-  const m = new DOMMatrixReadOnly(t);
-  const y = Math.asin(Math.max(-1, Math.min(1, m.m31))) * 180 / Math.PI;
-  const x = Math.atan2(m.m23, m.m22) * 180 / Math.PI;
-  return { y: +y.toFixed(1), x: +x.toFixed(1), none: false };
-});
-const at = async (px, py) => { await pg.mouse.move(px, py, { steps: 4 }); await pg.waitForTimeout(1100); return angles(); };
+const selfTest = process.argv.includes('--self-test'); const b = await browser(); let caught = 0;
+const turn = (pg) => pg.evaluate(() => { const m = new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.hero__mark .logo__people')).transform); return Math.round(Math.atan2(m.b, m.a) * 180 / Math.PI); });
+const pg = await open(b, 1440, 900);
+if (selfTest) await pg.addStyleTag({ content: '.hero__mark .logo__people{transform:none!important}.hero .scene__layer--stage{filter:brightness(3.4)}' });
 const c = await pg.evaluate(() => { const r = document.querySelector('[data-mark]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-const right = await at(1430, c[1]);
-const left = await at(10, c[1]);
-const up = await at(c[0], 4);
-const down = await at(c[0], 896);
-const all = [right, left, up, down];
-const turns = !right.none && right.y > 15 && left.y < -15;
-const looks = up.x > 15 && down.x < -15;
-const held = all.every(a => Math.abs(a.y) <= 30.5 && Math.abs(a.x) <= 20.5);
-await pg.mouse.move(c[0] + 300, c[1]); await pg.waitForTimeout(600);
-await pg.evaluate(() => document.documentElement.dispatchEvent(new MouseEvent('mouseleave')));
-await pg.waitForTimeout(1300);
-const rest = await angles();
-const returns = Math.abs(rest.y) < 1 && Math.abs(rest.x) < 1;
-report('mark faces the pointer', turns && looks && held && returns, JSON.stringify({ right, left, up, down, rest, turns, looks, held, returns }));
-// the mark is in the brand's own colours (2026-10-12), with the glint of light running over it
-const colour = await pg.evaluate(() => {
-  const fills = [...document.querySelectorAll('.logo--hero .logo__art path')].map(p => getComputedStyle(p).fill);
-  const shine = getComputedStyle(document.querySelector('.logo--hero .logo__shine'));
-  // the palette is the tuned set (2026-10-13): the monogram in its sky, and the star, drawn white for a dark ground, in
-  // a colour of its own on every logo on the page: never white (not there on this ground) and never the ink ("I dont
-  // like it black")
-  const ink = getComputedStyle(document.querySelector('.hero__title')).color;
-  const stars = [...document.querySelectorAll('.logo path[fill="white"]')].map(p => getComputedStyle(p).fill);
-  return { hues: new Set(fills).size, sky: fills.includes('rgb(0, 187, 242)'), glint: shine.animationName, state: shine.animationPlayState, stars: stars.length, starsColour: stars.every(f => f !== ink && f !== 'rgb(255, 255, 255)' && f === 'rgb(232, 182, 49)') };
-});
-if (!selfTest) report('mark: in the brand\'s colours, the glint running, the star in gold', colour.hues >= 7 && colour.sky && colour.glint === 'mark-glint' && colour.state === 'running' && colour.stars === 3 && colour.starsColour, JSON.stringify(colour));
+await pg.waitForTimeout(1800); const seen = [];
+for (const [x, y] of [[1430, 200], [20, 700], [700, 90]]) { await pg.mouse.move(x, y, { steps: 5 }); await pg.waitForTimeout(250); seen.push(await turn(pg)); }
+const idle = await pg.evaluate(() => document.querySelector('[data-mark]').getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
+if (!selfTest) report('mark: stands still until it is pointed at', seen.every((a) => a === 0) && idle === 0, JSON.stringify({ seen, idle }));
+await pg.mouse.move(c[0], c[1], { steps: 4 }); const going = []; for (let i = 0; i < 6; i++) { await pg.waitForTimeout(150); going.push(await turn(pg)); } await pg.waitForTimeout(1300); const rest = await turn(pg);
+const answers = going.some((a) => Math.abs(a) > 20) && rest === 0; caught += !answers; report('mark: the people go once round, and stop where they were', answers, JSON.stringify({ going, rest }));
+const cols = await pg.evaluate(() => [...document.querySelectorAll('.hero__mark .logo path')].map((p) => { const r = p.getBoundingClientRect(); return { n: p.getAttribute('class').replace('logo__', ''), c: getComputedStyle(p).fill.match(/[\d.]+/g).slice(0, 3).map(Number), r: [r.x, r.y, r.width, r.height].map(Math.round) }; }));
+await pg.addStyleTag({ content: '.hero__mark{visibility:hidden}' }); await pg.waitForTimeout(150); const shot = (await pg.screenshot()).toString('base64');
+const ratio = await pg.evaluate(async ([src, cols]) => { const im = new Image(); im.src = 'data:image/png;base64,' + src; await im.decode(); const x = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }, L = (r, g, b) => .2126 * f(r) + .7152 * f(g) + .0722 * f(b);
+  return cols.map((q) => { x.canvas.width = q.r[2]; x.canvas.height = q.r[3]; x.drawImage(im, -q.r[0], -q.r[1]); const d = x.getImageData(0, 0, q.r[2], q.r[3]).data, v = []; for (let i = 0; i < d.length; i += 4) v.push(L(d[i], d[i + 1], d[i + 2])); v.sort((a, b) => a - b); const g = v[Math.floor(v.length * .9)], l = L(...q.c); return [q.n, +((Math.max(l, g) + .05) / (Math.min(l, g) + .05)).toFixed(2)]; }); }, [shot, cols]);
+const clear = ratio.every(([, r]) => r >= 3) && new Set(cols.map((q) => q.c.join())).size >= 7; caught += !clear; report("mark: the brand's own colours, each clear of the dark behind it", clear, ratio.map((q) => q.join(' ')).join(', '));
 await pg.close();
 if (!selfTest) {
-  const rp = await open(b, 1440, 900, { reduced: true });
-  await rp.mouse.move(1430, 200, { steps: 4 }); await rp.waitForTimeout(900);
-  const t = await rp.evaluate(() => getComputedStyle(document.querySelector('.hero__mark__spin')).transform);
-  const still = t === 'none' || new DOMMatrixReadOnly(t).isIdentity;
-  const glint = await rp.evaluate(() => getComputedStyle(document.querySelector('.logo--hero .logo__shine')).animationName);
-  report('mark still under reduced motion, no glint', still && glint === 'none', JSON.stringify({ t, glint }));
-  await rp.close();
+  for (const how of ['reduced', 'paused']) { const q = await open(b, 1440, 900, { reduced: how === 'reduced' }); if (how === 'paused') await q.evaluate(() => document.documentElement.classList.add('motion-paused')); await q.mouse.move(c[0], c[1], { steps: 4 }); const m = []; for (let i = 0; i < 4; i++) { await q.waitForTimeout(150); m.push(await turn(q)); } report(`mark: never moves when motion is ${how}`, m.every((a) => a === 0), m.join(' ')); await q.close(); }
 }
-await b.close();
-if (selfTest) { const caught = process.exitCode === 1; console.log(caught ? 'SELF-TEST OK: the pinned mark was caught' : 'SELF-TEST FAILED: gate cannot fail'); process.exitCode = caught ? 0 : 1; }
+await b.close(); if (selfTest) { console.log(caught === 2 ? 'SELF-TEST OK: the frozen mark and the lost dark were both caught' : 'SELF-TEST FAILED: gate cannot fail'); process.exitCode = caught === 2 ? 0 : 1; }

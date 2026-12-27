@@ -67,7 +67,7 @@ const viewer = async (bug) => {
 const phone = async (bug) => {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const tp = await ctx.newPage();
-  await tp.addInitScript(() => { try { sessionStorage.setItem('di:curtain', '1'); } catch {} });
+  await tp.addInitScript(() => { try { sessionStorage.setItem('di:curtain', 'off'); } catch {} });
   // the bug: a page in flight that a finger cannot catch, which is what "paging" locked out until 2026-10-16
   if (bug === 'uncatchable') await tp.addInitScript(() => { Animation.prototype.cancel = function () {}; });
   // the bug: a frame that is never emptied, so a pulled photograph is seen twice

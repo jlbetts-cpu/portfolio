@@ -25,6 +25,10 @@
   --ring:        rgba(21,20,29,.12);    /* the outlined control's inset ring: his portfolio's rgba(17,18,20,.12) */
   --ring-strong: rgba(21,20,29,.22);
   --scrim:       rgba(21,20,29,.48);
+  /* the painted places (2026-12-27): the colour each sky is until its picture arrives, the white the words on every
+     one of them are, and the curtain's cloth where its picture is not up yet */
+  --sky-morning: #3F66C9; --sky-noon: #2768C4; --sky-golden: #6A4FB0; --sky-dusk: #2A2470; --sky-night: #1E1A56; --on-paint: #FFFFFF; --cloth: #A81C48;
+  --ring-w: 2.33px; --ring-blue: #3692ED;   /* Some Wins' primary: GridConstants.strokeRing, and its blue as PrimaryRingPaint makes it richer */
   --on-photo:    rgba(255,255,255,.82);   /* a light control over a photograph: the strip's pause, the film's play */
 
   /* Ink — a blue-black and two tiers */
@@ -83,6 +87,10 @@
   /* Section headlines at Some Wins' size: 26px on a phone, 32 wide (it was Apple's 56). Some Wins never sets
      anything over 28 ("smaller font like reads as way more premium"); the hero's claim alone stays large. Some Wins (Jayden, 2026-11-17: "just like the materials and like structurally I feel like somewins is stronger") */
   --fs-h1:      clamp(1.625rem, 1.3rem + .9vw, 2rem);       --lh-h1: 1.22;      --ls-h1: -0.02em;
+  /* the words said in a painted sky (the phases' names, the closing line): between a headline and the claim, because
+     they have a whole screen round them and a headline's 32px read as a caption to it (2026-12-27) */
+  --fs-scene:   clamp(1.875rem, 1.3rem + 2vw, 3rem);
+  --fs-lead:    clamp(1.0625rem, .98rem + .4vw, 1.3125rem);   /* the one line under a part's name */
   --fs-h3:      clamp(1.1875rem, 1.05rem + .6vw, 1.5rem);   --lh-h3: 1.22;      --ls-h3: -0.012em;
   --fs-body:    clamp(.9375rem, .9rem + .2vw, 1rem);        --lh-body: 1.64;    --ls-body: 0;
   --fs-small:   0.9375rem;

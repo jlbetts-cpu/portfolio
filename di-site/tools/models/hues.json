@@ -1,0 +1,66 @@
+{
+ "mic": [
+  "#D9733A",
+  "#FFD9AE"
+ ],
+ "trifecta": [
+  "#DE7AB2",
+  "#FCCFE4"
+ ],
+ "improv": [
+  "#B0703F",
+  "#F2B7C4"
+ ],
+ "education": [
+  "#379A48",
+  "#CDEFCF"
+ ],
+ "chair": [
+  "#E0707A",
+  "#FFD9CF"
+ ],
+ "circle": [
+  "#379A48",
+  "#CDEFCF"
+ ],
+ "pull": [
+  "#E0707A",
+  "#FFD9CF"
+ ],
+ "scene": [
+  "#33508E",
+  "#7C93DA"
+ ],
+ "slips": [
+  "#D8A524",
+  "#FCE9A8"
+ ],
+ "trunk": [
+  "#7D73E0",
+  "#DAD3FF"
+ ],
+ "mime": [
+  "#3FA3DC",
+  "#C4E8FB"
+ ],
+ "masks": [
+  "#379A48",
+  "#CDEFCF"
+ ],
+ "dance": [
+  "#379A48",
+  "#CDEFCF"
+ ],
+ "ghost": [
+  "#4A2E5C",
+  "#5B4FB8"
+ ],
+ "stars": [
+  "#3A2A72",
+  "#8C80E6"
+ ],
+ "cast": [
+  "#D79A4A",
+  "#FFD9AE"
+ ]
+}

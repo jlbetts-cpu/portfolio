@@ -1,6 +1,8 @@
 # Generates index.html once from images/manifest.json + the copy. Dev tool; the output is committed and served static.
 import json, html, re, hashlib, math
-import pathlib
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from scenes import scene, thing, view, deep, picture_of, u
 root=str(pathlib.Path(__file__).resolve().parent.parent)   # was the cloud machine's /home/user/portfolio/di-site; it runs anywhere now
 man=json.load(open(f'{root}/images/manifest.json'))
 logo=open(f'{root}/assets/logo/inline-logo.html').read().strip()
@@ -155,45 +157,34 @@ navlogo = re.sub(r'<path[^>]*/>', lambda m: _tag(m.group(0)), navlogo)
 # coloured "di" monogram it replaced the same hour. The colour lives in the hero's mark; the header's is the ink,
 # the way his portfolio's "jb" is.
 navglyph = '<svg class="nav__glyph" viewBox="0 0 787 842" aria-hidden="true"><use href="#mark"/></svg>'
-_shape = ''.join(re.sub(r'fill="[^"]*"', 'fill="#fff"', p) for p in _paths)
-# the glint: a narrow white band with a soft shoulder either side, laid diagonally. One band, on a rect twice the
-# mark's width, so it crosses the mark and is then off it — a glint that comes and goes, not a shimmer that never stops.
-_shine = ''.join(f'<stop offset="{o}" stop-color="#fff" stop-opacity="{a}"/>' for o, a in
-                 [('0','0'),('.35','0'),('.43','.24'),('.475','.72'),('.5','1'),('.525','.72'),('.57','.24'),('.65','0'),('1','0')])
+# It is drawn in three groups because it moves in three (scene.css, main.js): the people go round, "di" and the star do not.
+# It had a band of light passing over it every six seconds until 2026-12-27 ("more like clean and optimized to the new style").
+_part=lambda *n: ''.join(_tag(p) for p in _paths if LOGO_PART[re.search(r'fill="([^"]*)"', p).group(1)] in n)
 heromark = (f'<svg class="logo logo--hero" viewBox="0 0 787 842" role="img" aria-labelledby="heroLogoTitle">'
             f'<title id="heroLogoTitle">Developmental Improvisation</title>'
-            f'<defs><linearGradient id="markShine" x1="0" y1="0" x2="1" y2=".45">{_shine}</linearGradient>'
-            f'<mask id="markMask" maskUnits="userSpaceOnUse" x="0" y="0" width="787" height="842">{_shape}</mask></defs>'
-            f'<g class="logo__art">{_art}</g>'
-            f'<g mask="url(#markMask)"><g class="logo__glare"><rect class="logo__shine" x="-800" y="-200" width="1600" height="1240" fill="url(#markShine)"/></g></g>'
-            f'</svg>')
+            f'<g class="logo__people">{_part("orange","pink","magenta","yellow","violet","green")}</g><g class="logo__di">{_part("sky")}</g>{_part("star").replace("<path ","<path ",1)}</svg>')
 
-# ---- The two sections that replace the four cards ----
-# Linda's brief, after seeing the cards: split the about into two — what Developmental Improvisation is, and who she
-# is — and fill them with placeholder copy while she writes the real thing. So the six verbatim paragraphs from the
-# old site are out of the page for now, and so is the reader dialog that carried them: two sections of prose do not
-# need a dialog to hold them. THE BODY COPY HERE IS PLACEHOLDER and must be replaced before this is published.
-# the page's own description stays real: it is not visible copy, and a search result should say what this is
+# ---- What it is, and who she is ----
+# LINDA'S OWN WORDS (2026-12-27), from her old site and the lines she passed for the copy gate. The two sections held Latin
+# placeholders from 2026-10-13 until the rebuild: "nice organized text capturing improv and education".
 META_DESC="Developmental Improvisation is a new tool for teaching cognitive development and social/emotional understanding using the art of improvisation, designed specifically for the classroom."
 
-LOREM=[
- "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
- "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
- "Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.",
-]
-TELL=[
- ('about','The method','What Developmental Improvisation is','two-lines',[LOREM[0],LOREM[1]],False),
- ('founder','The founder','Who Linda is','linda-laughing',[LOREM[2],LOREM[1]],True),
-]
-def tell(idp, label, title, name, paras, flip):
-    body=''.join(f'<p class="tell__p">{t}</p>' for t in paras)
-    return (f'<section class="tell{"" if flip else " band"}" id="{idp}" aria-labelledby="{idp}Title">'
-            f'<div class="container grid tell__row">'
-            f'<figure class="tell__figure reveal">{photo(name, "4x5", tell_sizes(name), hover=True, big=True)}</figure>'
-            f'<div class="tell__copy reveal">'
-            f'<h2 class="tell__title" id="{idp}Title">{title}</h2>'
-            f'{body}</div></div></section>')
-tells=''.join(tell(*t) for t in TELL)
+# What it is: one line, then the two things it is made of, each in its own place. Improvisation is two chairs, a hat and
+# a curtain; education is a desk in the grass. Every thing on the page is a real model that answers the pointer (scenes.py).
+half='(max-width: 767px) 92vw, (max-width: 1320px) 46vw, 600px'
+about=(f'<section class="about" id="about" aria-labelledby="aboutTitle"><div class="container">'
+       f'<div class="head reveal"><h2 class="head__title" id="aboutTitle">What Developmental Improvisation is</h2>'
+       f'<p class="head__lead">A new tool for teaching cognitive development and social/emotional understanding through the art of improvisation.</p></div>'
+       f'<ul class="cards cards--two reveal--stagger">'
+       f'<li class="card card--improv reveal" style="--deep:{deep("improv")}" data-thing-host><div class="card__words"><h3 class="card__name">Improvisation</h3><p class="card__line">Spontaneously imaginative situations that put critical thinking and creative problem-solving to the test.</p></div>{thing("improv", half)}</li>'
+       f'<li class="card card--education reveal" style="--deep:{deep("education")}" data-thing-host><div class="card__words"><h3 class="card__name">Education</h3><p class="card__line">Safe, educational, and thrilling exercises and games, built to let students meet the whole range of human behavior.</p></div>{thing("education", half)}</li>'
+       f'</ul></div></section>')
+FOUNDER=["Educator Linda Kellogg Fulton created Developmental Improvisation out of fifty plus years working in improvisation.",
+         "It offers students a unique, beneficial, and fascinating experience-based exploration into the realm of Social Emotional Learning through imaginative excursions and cooperative play."]
+founder=(f'<section class="tell" id="founder" aria-labelledby="founderTitle"><div class="container grid tell__row">'
+         f'<figure class="tell__figure reveal">{photo("linda-laughing", "4x5", tell_sizes("linda-laughing"), hover=True, big=True)}</figure>'
+         f'<div class="tell__copy tell--paint reveal" style="--deep:{deep("chair")}" data-thing-host><h2 class="tell__title" id="founderTitle">Who Linda is</h2>'+''.join(f'<p class="tell__p">{t}</p>' for t in FOUNDER)
+         +f'<div class="tell__place">{thing("chair", "(max-width: 899px) 160vw, 700px")}</div></div></div></section>')
 
 # ---- Her work in China: the film (2026-10-16) ----
 # Linda was given a film of her work in China (an interview and a workshop, English and Chinese subtitles burned in) and
@@ -201,91 +192,44 @@ tells=''.join(tell(*t) for t in TELL)
 # 3-5-3 went in (2026-11-18) it follows that, on grey: her line, what she teaches, then the film of her teaching it. The same centred stack as the two sections above, the film
 # under the words at its own 9:16. Nothing of the film loads until it is asked for, only its poster (its own first
 # frame, the title card), and one quiet button plays it with the sound on and hands over to the browser's controls.
-# THE COPY HERE IS PLACEHOLDER, like the two sections above, until Linda writes it.
-# ---- The 3-5-3: what Linda teaches, drawn (2026-11-18) ----
-# From her own document, "The 3-5-3": three phases, five pillars and the trifecta. The first build listed them as two
-# lines each in plain columns, and Jayden: "that looks ugly ... containers and illustrations would be nice ... thats a
-# lot to read make it more visual." So the layout is the 3-5-3 itself: three large cards, five small ones, and one wide
-# card of three circles. Each card is a drawing and a few words; the long version stays in her document. The drawings
-# are flat shapes in the logo's own eight colours (the --logo-* tokens), round like its figures: no outline, no shadow,
-# no gradient. Text carries the meaning; the drawings are aria-hidden.
-def _star(cx, cy, r, cls):   # the logo's four-point star
-    k = r * .18
-    return (f'<path class="{cls}" d="M{cx} {cy-r} Q{cx+k} {cy-k} {cx+r} {cy} Q{cx+k} {cy+k} {cx} {cy+r} '
-            f'Q{cx-k} {cy+k} {cx-r} {cy} Q{cx-k} {cy-k} {cx} {cy-r}Z"/>')
-def _foot(x, y, rot):
-    return (f'<g class="v" transform="translate({x} {y}) rotate({rot})"><ellipse cx="0" cy="0" rx="10" ry="15"/>'
-            f'<circle cx="-7" cy="-21" r="3.6"/><circle cx="-1" cy="-24" r="3.6"/><circle cx="5.5" cy="-23" r="3.3"/><circle cx="10.5" cy="-19" r="3"/></g>')
-ART = {
- 'caterpillar': ('0 0 200 140',
-   '<g class="k"><circle cx="40" cy="110" r="2.6"/><circle cx="64" cy="105" r="2.6"/><circle cx="89" cy="109" r="2.6"/><circle cx="114" cy="105" r="2.6"/><circle cx="139" cy="109" r="2.6"/></g>'
-   '<circle class="g" cx="40" cy="92" r="16"/><circle class="y" cx="64" cy="86" r="17"/><circle class="g" cx="89" cy="90" r="17"/>'
-   '<circle class="y" cx="114" cy="86" r="17"/><circle class="g" cx="139" cy="90" r="17"/><circle class="g" cx="165" cy="76" r="21"/>'
-   '<path class="ks" d="M158 58 L150 40 M170 56 L176 38"/><circle class="y" cx="150" cy="39" r="5"/><circle class="y" cx="176" cy="37" r="5"/>'
-   '<circle class="k" cx="171" cy="71" r="3.5"/><circle class="p" cx="161" cy="83" r="4"/>'),
- 'cocoon': ('0 0 200 140',
-   '<path class="ks" style="stroke-width:6" d="M36 24 H164"/><path class="g" d="M134 22 C140 6 160 4 170 10 C162 22 148 26 134 22Z"/>'
-   '<path class="ks" d="M100 24 V36"/><path class="v" d="M100 34 C124 40 130 72 120 100 C114 116 104 126 100 128 C96 126 86 116 80 100 C70 72 76 40 100 34Z"/>'
-   '<path class="ps" d="M83 62 Q100 70 117 62 M85 86 Q100 94 115 86"/>' + _star(146, 76, 11, 'y') + _star(58, 96, 7, 's')),
- 'butterfly': ('0 0 200 140',
-   '<path class="m" d="M97 66 C80 30 40 22 34 46 C28 70 62 82 97 72Z"/><path class="m" d="M103 66 C120 30 160 22 166 46 C172 70 138 82 103 72Z"/>'
-   '<path class="p" d="M97 76 C70 80 48 96 58 114 C68 128 92 110 97 86Z"/><path class="p" d="M103 76 C130 80 152 96 142 114 C132 128 108 110 103 86Z"/>'
-   '<circle class="y" cx="58" cy="48" r="7"/><circle class="y" cx="142" cy="48" r="7"/><circle class="s" cx="72" cy="104" r="4.5"/><circle class="s" cx="128" cy="104" r="4.5"/>'
-   '<rect class="k" x="95" y="50" width="10" height="66" rx="5"/><path class="ks" d="M98 54 L86 32 M102 54 L114 32"/><circle class="y" cx="86" cy="31" r="4.5"/><circle class="y" cx="114" cy="31" r="4.5"/>'),
- 'empowerment': ('0 0 100 100',
-   '<circle class="o" cx="50" cy="24" r="10"/><rect class="o" x="40" y="38" width="20" height="30" rx="10"/>'
-   '<path class="os" d="M44 46 L26 26 M56 46 L74 26 M45 64 L40 86 M55 64 L60 86"/>' + _star(18, 18, 7, 'y') + _star(83, 16, 6, 'y')),
- 'spontaneity': ('0 0 100 100', _star(48, 54, 34, 'y') + _star(80, 20, 11, 's') + '<circle class="p" cx="20" cy="26" r="4.5"/>'),
- 'experience': ('0 0 100 100', _foot(34, 66, -14) + _foot(64, 40, 14)),
- 'perception': ('0 0 100 100', '<rect class="ss" x="20" y="26" width="56" height="56" rx="15"/>' + _star(76, 26, 13, 'y') + '<circle class="p" cx="48" cy="54" r="5"/>'),
- 'communication': ('0 0 100 100',
-   '<path class="g" d="M56 16 H74 A16 16 0 0 1 90 32 V36 A16 16 0 0 1 74 52 H72 L80 64 L62 52 H56 A16 16 0 0 1 40 36 V32 A16 16 0 0 1 56 16Z"/>'
-   '<path class="s" d="M30 40 H48 A18 18 0 0 1 66 58 V62 A18 18 0 0 1 48 80 H34 L18 92 L22 79 A18 18 0 0 1 12 62 V58 A18 18 0 0 1 30 40Z"/>'
-   '<path class="p" d="M39 70 C30 63 28 56 33 53 C36 51 39 53 39 56 C39 53 42 51 45 53 C50 56 48 63 39 70Z"/>'),
- 'trifecta': ('0 0 260 220',
-   '<g class="venn"><circle class="s" cx="94" cy="84" r="60"/><circle class="p" cx="166" cy="84" r="60"/><circle class="y" cx="130" cy="146" r="60"/></g>'
-   + _star(130, 106, 15, 'w') +
-   '<g class="venn__words"><text x="76" y="74">Think</text><text x="184" y="74">Feel</text><text x="130" y="184">Gut</text></g>'),
-}
-def art(name, cls=''):
-    # Since 2026-11-17 a soft 3D render of the same subject (Jayden: "i also think its the illustrations i wish they
-    # were images", then "Rendered 3D objects"), made in Figma from one prompt style and cut from its grey in
-    # tools/key-renders.py. Decorative, as the drawings were: the tile's words say what it is. The flat drawings stay
-    # in ART above, unused, in case they are wanted back.
-    from PIL import Image as _I
-    f = f'assets/method/{name}.webp'
-    w, h = _I.open(f'{root}/{f}').size
-    f1 = f'assets/method/{name}-1x.webp'   # half size, for a 1x screen (the images gate: never 1.5x the width drawn)
-    return (f'<picture class="method__pic {cls}"><img class="method__art" src="{f1}?v={V(f1)}" srcset="{f1}?v={V(f1)} 1x, {f}?v={V(f)} 2x" '
-            f'alt="" width="{w}" height="{h}" loading="lazy" decoding="async"></picture>')
-PHASES=[('caterpillar','Phase 1','The caterpillar','Games that wake up the brain and build trust.'),
-        ('cocoon','Phase 2','The cocoon','Learning to work off each other, through improv.'),
-        ('butterfly','Phase 3','The butterfly','Free scenes, then talking through every choice.')]
-PILLARS=[('empowerment','Empowerment','Every voice is heard.'),
-         ('spontaneity','Spontaneity','No time to second-guess.'),
-         ('experience','Experience','What you live, you keep.'),
-         ('perception','Sensory perception','Making the invisible visible.'),
-         ('communication','Communication','More than words.')]
-# THE 3-5-3 AS ONE SET OF SOME WINS TILES (2026-11-17, Jayden: "the 353 section does not look good or premium"). It was
-# three rows, each under its own small label, of centred feature cards with a small drawing floating in each. Now one
-# grid, Some Wins' gutter between every tile so the nine read as one piece: each tile's words at its top left and its
-# drawing standing on its floor, large. The three row labels went (the lead already says three, five and three); the
-# tiles' sizes say which is which: three tall phases, five square pillars, one wide trifecta.
-method=(f'<section class="method" id="method" aria-labelledby="methodTitle"><div class="container">'
-        f'<div class="method__head reveal"><h2 class="method__title" id="methodTitle">The 3-5-3</h2>'
-        f'<p class="method__lead">Three phases, five pillars and a trifecta.</p></div>'
-        f'<ul class="method__grid reveal--stagger">'
-        + ''.join(f'<li class="method__card method__card--phase reveal"><div class="method__words"><p class="method__step">{n}</p><h3 class="method__name">{t}</h3><p class="method__line">{l}</p></div>{art(a)}</li>' for a,n,t,l in PHASES)
-        + ''.join(f'<li class="method__card method__card--pillar reveal"><div class="method__words"><h3 class="method__name">{t}</h3><p class="method__line">{l}</p></div>{art(a, "method__art--small")}</li>' for a,t,l in PILLARS)
-        + f'<li class="method__card method__card--wide reveal"><div class="method__words"><p class="method__step">The trifecta</p>'
-        f'<h3 class="method__name">Think it, feel it, trust your gut.</h3>'
-        f'<p class="method__line">Learning to get all three working together.</p></div>{art("trifecta", "method__art--venn")}</li>'
-        f'</ul></div></section>')
+# The words beside it are the film's own title (they were a Latin placeholder until 2026-12-27).
+# ---- The 3-5-3: what Linda teaches, as things you can touch (2026-12-27) ----
+# From her own document, "The 3-5-3": three phases, five pillars and the trifecta. It has been two lines each in plain
+# columns ("that looks ugly"), flat drawings, soft renders on tiles ("does not look good or premium"), and it is now what
+# he asked for: "physical 3D objects to visualize things", in painted places, answering the pointer.
+# IT IS THREE NAMED SETS under a sky of its own. The phases were a pinned caterpillar for a day ("the caterpillar section
+# i dont like"), then a ball, blocks and a campfire borrowed from Some Wins: "the phases are things from some wins and they
+# don't accurately depict improv". They are the games themselves now, played by the students in Linda's own photographs, cut
+# out and stood up in the grass: "just cut out photos from the actual classes ... like it's a cut out in the grass"
+# (tools/models/cut.py; the cutting is done on this machine and no child's picture is sent anywhere). The blue-shirts
+# picture is not used: a child's name is on a shirt. The pillars are improv's own things: the microphone, the slips out of
+# a hat, the costume trunk, the mime at the wall nobody can see, the two masks.
+PHASES=[('circle','Phase 1','Games that wake up the brain and build trust.'),
+        ('pull','Phase 2','Learning to work off each other, through improv.'),
+        ('scene','Phase 3','Free scenes, then talking through every choice.')]
+PILLARS=[('mic','Empowerment','Every voice is heard.'),
+         ('slips','Spontaneity','No time to second-guess.'),
+         ('trunk','Experience','What you live, you keep.'),
+         ('mime','Sensory perception','Making the invisible visible.'),
+         ('masks','Communication','More than words.')]
+third='(max-width: 767px) 92vw, (max-width: 1320px) 31vw, 400px'
+def card(a, t, l, sizes): return f'<li class="card card--{a} reveal" style="--deep:{deep(a)}" data-thing-host><div class="card__words"><h4 class="card__name">{t}</h4><p class="card__line">{l}</p></div>{thing(a, sizes)}</li>'
+def group(k, name, cards): return f'<section class="set" aria-labelledby="set{k}"><h3 class="set__name reveal" id="set{k}">{name}</h3>{cards}</section>'
+method=(f'<section class="method" id="method" aria-labelledby="methodTitle"><div class="place" data-thing-host>{scene("noon", ("sky","cloud","far","meadow","front"), inner=dict(meadow=thing("dance", "(max-width: 767px) 100vw, 900px")))}'
+        f'<div class="container place__words reveal"><h2 class="place__title" id="methodTitle">The 3-5-3</h2><p class="place__lead">Three phases, five pillars and a trifecta.</p></div></div>'
+        f'<div class="container method__sets">'
+        +group(1,'Three phases',f'<ul class="cards cards--three reveal--stagger">'+''.join(card(a,t,l,third) for a,t,l in PHASES)+'</ul>')
+        +group(2,'Five pillars',f'<ul class="cards cards--five reveal--stagger">'+''.join(card(a,t,l,third if i<3 else half) for i,(a,t,l) in enumerate(PILLARS))+'</ul>')
+        +group(3,'A trifecta',f'<ul class="cards">{card("trifecta","Think it, feel it, trust your gut.","Learning to get all three working together.","(max-width: 767px) 150vw, (max-width: 1320px) 92vw, 1200px")}</ul>')
+        +'</div></section>')
+# A break in the day: the schoolhouse in the late sun, and her question.
+breath=(f'<section class="breath" aria-labelledby="breathTitle" data-thing-host>{scene("golden", ("sky","cloud","far","school","front"), inner=dict(school=thing("cast", "(max-width: 767px) 100vw, 700px")))}'
+        f'<div class="container breath__words reveal"><h2 class="breath__title" id="breathTitle">What would you do?</h2></div></section>')
 
 FILM=json.load(open(f'{root}/assets/video/linda-china.json'))
 FILM_TITLE='From a Student My Teachers Gave Up On to an Educator: How Improv Changed My Life'
 _fv='assets/video/linda-china'
-china=(f'<section class="tell watch band" id="china" aria-labelledby="chinaTitle">'
+china=(f'<section class="tell watch" id="china" aria-labelledby="chinaTitle">'
        f'<div class="container grid tell__row">'
        f'<figure class="tell__figure reveal"><div class="film" data-film style="background-image:url({FILM["placeholder"]})">'
        f'<video class="film__video" controls playsinline preload="none" width="{FILM["width"]}" height="{FILM["height"]}" aria-label="Film: {html.escape(FILM_TITLE)}">'
@@ -295,14 +239,15 @@ china=(f'<section class="tell watch band" id="china" aria-labelledby="chinaTitle
        f'<button class="film__play on-photo" type="button" aria-label="Play the film, {FILM["duration"].replace(":", " minute ")} seconds: {html.escape(FILM_TITLE)}">'
        f'<svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>'
        f'</div></figure>'
-       f'<div class="tell__copy reveal"><h2 class="tell__title" id="chinaTitle">Her work in China</h2>'
-       f'<p class="tell__p">{LOREM[0]}</p></div></div></section>')
+       f'<div class="tell__copy tell--paint reveal"><h2 class="tell__title" id="chinaTitle">Her work in China</h2>'
+       f'<p class="tell__p">{FILM_TITLE}</p><div class="tell__place" aria-hidden="true">{view("river", "(max-width: 899px) 180vw, 1000px")}</div></div></div></section>')
 LOREM="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
 quotes=[LOREM+" Ut enim ad minim veniam, quis nostrud.", "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore.", "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod."]
-# three tiles; the middle one carries the last of the six arcs, the other two are the raised ground
-# three that read apart from each other: the first arc, the star, and the arc the eye has not seen for a screen
-VOICES=[('magenta',quotes[0]),('gold',quotes[1]),('green',quotes[2])]
-pile=''.join(f'<li class="voice reveal" data-placeholder="true"><p class="voice__quote">{q}</p><div class="voice__who"><div class="voice__name">First Last</div><div class="voice__role">Role, Organization</div></div></li>' for a,q in VOICES)
+# Three cards under the night sky the page ends in, each with five stars hung over it on their cords, the way a stage is hung
+# (2026-12-27: "a stylized testimonial section with the stars"). They are scenery, not a rating, until there are real words
+# here: every card is still marked as a placeholder.
+night=picture_of('night-sky','(max-width: 1023px) 160vw, 1100px')
+pile=''.join(f'<li class="voice on-sky reveal" data-placeholder="true" data-thing-host><div class="voice__sky" aria-hidden="true">{night}</div><div class="voice__stars">{thing("stars", third)}</div><p class="voice__quote">{q}</p><div class="voice__who"><div class="voice__name">First Last</div><div class="voice__role">Role, Organization</div></div></li>' for q in quotes)
 
 form=lambda idp: (f'<form data-newsletter action="[NEWSLETTER_ACTION_URL]" method="post" novalidate><div class="field"><label class="sr-only" for="{idp}-email">Email</label>'
                   f'<input class="input" id="{idp}-email" type="email" name="email" placeholder="Email" autocomplete="email" required>'
@@ -345,17 +290,21 @@ page=f'''<!DOCTYPE html>
 <link rel="stylesheet" href="css/base.css?v={V('css/base.css')}">
 <link rel="stylesheet" href="css/components.css?v={V('css/components.css')}">
 <link rel="stylesheet" href="css/home.css?v={V('css/home.css')}">
+<link rel="stylesheet" href="css/scene.css?v={V('css/scene.css')}">
+<script src="js/curtain.js?v={V('js/curtain.js')}" defer></script>
 <script src="js/main.js?v={V('js/main.js')}" defer></script>
+<script src="js/things.js?v={V('js/things.js')}" defer></script>
+<script src="js/scene.js?v={V('js/scene.js')}" defer></script>
+<script src="js/breeze.js?v={V('js/breeze.js')}" defer></script>
 <script src="js/somewins.js?v={V('js/somewins.js')}" defer></script>
 </head>
-<body>
-<script>(function(){{var h=document.documentElement,c=1;try{{c=/[?&#]curtain\\b/.test(location.href)||!sessionStorage.getItem('di:curtain')}}catch(e){{}}h.classList.add('js');var n;try{{n=localStorage.getItem('di:newsletter')}}catch(e){{try{{n=sessionStorage.getItem('di:newsletter')}}catch(f){{}}}}if(n==='subscribed')h.classList.add('subscribed');if(c&&!matchMedia('(prefers-reduced-motion: reduce)').matches)h.classList.add('curtaining')}})()</script>
+<body data-brush="{u('assets/things/brush.webp')}">
+<script>(function(){{var h=document.documentElement,c=1;try{{c=sessionStorage.getItem('di:curtain')!=='off'}}catch(e){{}}h.classList.add('js');var n;try{{n=localStorage.getItem('di:newsletter')}}catch(e){{try{{n=sessionStorage.getItem('di:newsletter')}}catch(f){{}}}}if(n==='subscribed')h.classList.add('subscribed');if(c&&!matchMedia('(prefers-reduced-motion: reduce)').matches)h.classList.add('curtaining')}})()</script>
 <a class="skip" href="#main">Skip to content</a>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="mark" viewBox="0 0 787 842">{whitemark_paths}</symbol></svg>
 {sprite}
 
-<div class="veil" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-<header class="nav" id="nav">
+<header class="nav on-paint" id="nav">
   <div class="container nav__bar">
     <a class="nav__brand" href="/" aria-label="Developmental Improvisation, home">{navglyph}Developmental Improvisation</a>
     <nav class="nav__links" aria-label="Primary"><a href="#about" data-label="About">About</a><a href="#voices" data-label="Testimonials">Testimonials</a><a href="#contact" data-label="Contact">Contact</a></nav>
@@ -365,23 +314,25 @@ page=f'''<!DOCTYPE html>
 </header>
 
 <main id="main">
-  <!-- Linda's brief: "far too busy, too many images, a much simpler hero would do wonders" and "the logo more
-       prevalent". So the fifteen drifting photographs are gone and the hero is a masthead: the mark, the line, one
-       action and the three figures, centred on one panel. A page about a serious tool for education opens the way an
-       institution opens — the name first, then the claim, then the one thing to do. -->
+  <!-- THE HERO IS A PLACE (2026-12-27: "the site ... broken up by illustrations with painted sky's and nice grasss helping build
+       the depth"). A stage in a meadow, in layers that move apart as the page moves. Linda's brief still holds, and is
+       easier to keep than it was: one line, one action, and the logo where the actors stand. The logo is the one thing
+       on the stage that is not painted ("i don't think the logo should be painted"): the clean mark, as drawn. -->
   <section class="hero" id="top" aria-labelledby="heroTitle">
-    <div class="container">
-      <div class="hero__panel reveal">
-        <div class="hero__mark" data-mark><div class="hero__mark__spin">{heromark}</div></div>
-        <h1 class="hero__title" id="heroTitle">New tools for cognitive development <span class="hero__title__line">&amp;&nbsp;emotional understanding</span></h1>
-        <div class="hero__act"><button class="btn btn--primary btn--lg" type="button" data-open-dialog>Sign Up for our Newsletter!</button></div>
-      </div>
+    {scene("morning", ("sky","cloud","far","stage","front"), lazy=False)}
+    <div class="hero__mark" data-mark>{heromark}</div>
+    <div class="hero__words container">
+      <h1 class="hero__title" id="heroTitle">New tools for cognitive development <span class="hero__title__line">&amp;&nbsp;emotional understanding</span></h1>
+      <div class="hero__act"><button class="btn btn--primary btn--lg" type="button" data-open-dialog>Sign Up for our Newsletter!</button></div>
     </div>
   </section>
 
   <!-- the photographs: one thin row sliding sideways, between the hero and the first section -->
   {reel}
-{tells}
+{about}
+
+{founder}
+
 
   <section class="section ring band" id="quote" aria-label="Quote">
     <div class="container">
@@ -397,26 +348,29 @@ page=f'''<!DOCTYPE html>
 
 {method}
 
+{breath}
+
 {china}
 
-  <!-- the grounds alternate (Apple's bands): white for the 3-5-3, grey for the film, white for the testimonials, grey for
-       the close and the footer, which share it with the hairline between them -->
   <!-- a heading of its own (2026-11-19, "the testimonials section ... just dont feel organized"): it was the one section
        with no name, three quotes arriving unannounced. Set as the 3-5-3's head is, so the page's sections are named one way. Her own word for it, from her site
        and her menu: the copy gate allows nothing else -->
   <section class="voices-sec" id="voices" aria-labelledby="voicesTitle">
     <div class="container">
-      <div class="method__head voices__head reveal"><h2 class="method__title" id="voicesTitle">Testimonials</h2></div>
+      <div class="head reveal"><h2 class="head__title" id="voicesTitle">Testimonials</h2></div>
       <ul class="voices grid reveal--stagger" aria-label="Testimonials">{pile}</ul>
     </div>
   </section>
 </main>
 
-<section class="close band" aria-labelledby="newsletterTitle">
+<section class="close" aria-labelledby="newsletterTitle" data-thing-host>
+  <!-- The last place is not the first one again (2026-12-27: "footer should be a differnt illustration and 3D model"): an
+       open-air theatre at night with everybody gone home, and the ghost light, the one lamp a theatre leaves burning. -->
+  {scene("night", ("sky","seats","front"), inner=dict(seats=thing("ghost")))}
   <!-- The closing line and the newsletter: the last thing the page says. The ways to reach Linda moved into the footer
        below it (2026-10-13), which is drawn the way his portfolio's is. -->
   <div class="container"><div class="close__body reveal">
-    <div class="grid close__grid">
+    <div class="close__grid">
       <p class="close__lead">Prepared for anything life has to offer.</p>
       <div class="close__sign">
         <h2 class="close__title" id="newsletterTitle">Sign Up for our Newsletter!</h2>
@@ -429,7 +383,7 @@ page=f'''<!DOCTYPE html>
   </div></div>
 </section>
 
-<footer class="foot band" id="contact">
+<footer class="foot" id="contact">
   <!-- His portfolio's footer (jaydenbetts.design, 2026-10-13): one hairline the full width of the page, the identity on
        the left, two columns of plain links on the right, 44px rows. -->
   <div class="container foot__top">
@@ -463,10 +417,10 @@ page=f'''<!DOCTYPE html>
 </dialog>
 
 
-<div class="curtain" aria-hidden="true">
+<div class="curtain" aria-hidden="true" data-cloth="assets/place/curtain.webp?v={V('assets/place/curtain.webp')}">
   <div class="curtain__half curtain__half--l"></div>
   <div class="curtain__half curtain__half--r"></div>
-  <div class="curtain__load">{navlogo}<span class="curtain__bar"><i></i></span></div>
+  <svg class="curtain__mark" viewBox="0 0 787 842"><use href="#mark"/></svg>
 </div>
 
 <dialog class="sheet" id="menuSheet" aria-label="Menu">
