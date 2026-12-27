@@ -1,5 +1,14 @@
 # Build log — Developmental Improvisation, home page
 
+## v71 (2026-12-27): the class in the hero hops
+*"can you make it so the cutout in the hero also like does the little bounces on hover when i hover like the other cutouts"*
+
+**What it does.** Point at a group round the stage and it hops, as the class does everywhere else on the page: the same height for its size, the same 0.44 seconds in the air, the same rocking after it, and the man in the orange bow tie goes 0.13 seconds before the two beside him, since he is not touching them. A tap does it on a phone. Reduced motion and the pause button both hold everyone still.
+
+**The grass stays where it is.** The blades over their legs were part of the same picture and would have jumped with them. They are a picture of their own now, in front, and the people fade out underneath it, so a hop brings a little more leg up out of the grass. Nobody was cut differently and nothing inside anybody's white edge was touched.
+
+**What looking caught.** The first one took the top off the man's head and the boy's fist: the fade over their legs ends at its own box, and they had hopped out of it. Every number was right. `tools/gates/hop.mjs` counts missing pieces of people now, and its self-test has to name the two groups the fault is put in, because it first "caught" one the fault was not in.
+
 ## v70 (2026-12-27): the site loads behind the curtain, and the header is a sheet
 *"the header should become a clean sheet on scroll also the site should load when the curtains are closed so it doesnt lag load when you are in the site."*
 

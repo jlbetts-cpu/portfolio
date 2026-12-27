@@ -2,6 +2,7 @@
 # (2026-12-27, Jayden: "in the header i think adding like the cut outs of the kids cut outs all around in the grass is a good idea".)
 # Four groups from four photographs that are used nowhere else as cut-outs. Each keeps to its own white edge, as if stuck in, and nobody is
 # touched inside it (cut.py). They are flat pictures and never drawn by the browser: the opening is the heaviest screen the page has.
+# (Their hop is the browser moving a picture, js/main.js.)
 # The ones nearest you stand in grass lifted out of the front painting itself; the two further off stand behind that painting.
 import sys, numpy as np, cv2; from pathlib import Path; from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent)); import cut
@@ -23,8 +24,17 @@ for name, (f, box, k, sure, edge, wide, turf) in KID.items():
     for q in OUTLINE.get(name, []): cv2.fillPoly(a, [(np.array(q)*k).round().astype(np.int32).reshape(-1, 1, 2)], (0, 0, 0, 0), cv2.LINE_AA)
     if name == 'fist' or name == 'ties': a = np.pad(a, ((round(.02*a.shape[0]), 0), (0, 0), (0, 0)))
     p = src/f'kid-{name}.png'; Image.fromarray(a).save(p); cut.SURE[name] = sure; cut.cut(name, p, src, edge=edge, wide=10**6); g = Image.open(src/f'see-cut-{name}.png'); g = g.resize((wide, round(g.height*wide/g.width)), Image.LANCZOS)
+    # THEY HOP (2026-12-27, Jayden: "make it so the cutout in the hero also like does the little bounces on hover ... like the other cutouts"), so
+    # the grass over their legs is a picture of its own that stands still, and whoever is not touching the others is one too: two bow ties
+    # hold on to each other, the man beside them does not. All of them share one frame, so on the page they lie exactly on each other.
+    n, lab, st, _ = cv2.connectedComponentsWithStats((np.asarray(g)[..., 3] > 24).astype('uint8')); big = sorted((k for k in range(1, n) if st[k][4] > .03*g.width*g.height), key=lambda k: st[k][0]); far = [cv2.distanceTransform((lab != k).astype('uint8'), cv2.DIST_L2, 5) for k in big]; whose = np.argmin(far, 0)
+    folk = []
+    for k in range(len(big)): q = np.asarray(g).copy(); q[..., 3] *= whose == k; folk.append(Image.fromarray(q, 'RGBA'))
+    ship = {name + (f'-{k+1}' if k else ''): f for k, f in enumerate(folk)}
     if turf:
-        pad = round(wide*.10); W, H = wide+2*pad, g.height; b = Image.new('RGBA', (W, H)); b.paste(g, (pad, 0)); t = Image.fromarray(grass(W, round(H*turf*1.35), dict(fist=1240, ties=760)[name]).clip(0, 255).astype('uint8'), 'RGBA'); q = np.asarray(b).copy(); d = (np.arange(H)-(H-t.height))/t.height; q[..., 3] = (q[..., 3]*np.clip((.62-d)/.16, 0, 1)[:, None]).astype('uint8'); b = Image.fromarray(q, 'RGBA')      # under the grass there is nobody
-        b.alpha_composite(t, (0, H-t.height)); g = b
-    for tag, w in (('w', g.width), ('p', g.width//2)): q = g.resize((w, round(g.height*w/g.width)), Image.LANCZOS) if w != g.width else g; q.save(out/f'kid-{name}-{tag}.webp', quality=84, method=6, alpha_quality=90)
-    print(name, g.size, g.getchannel('A').getbbox(), (out/f'kid-{name}-w.webp').stat().st_size, (out/f'kid-{name}-p.webp').stat().st_size)
+        pad = round(wide*.10); W, H = wide+2*pad, g.height
+        for k, f in ship.items(): b = Image.new('RGBA', (W, H)); b.paste(f, (pad, 0)); ship[k] = b
+        t = Image.fromarray(grass(W, round(H*turf*1.35), dict(fist=1240, ties=760)[name]).clip(0, 255).astype('uint8'), 'RGBA'); b = Image.new('RGBA', (W, H)); b.paste(t, (0, H-t.height)); ship[name+'-grass'] = b      # css/scene.css ends the people under it (.kid__folk): there they stand on nothing
+    for k, f in ship.items():
+        for tag, w in (('w', f.width), ('p', f.width//2)): q = f.resize((w, round(f.height*w/f.width)), Image.LANCZOS) if w != f.width else f; q.save(out/f'kid-{k}-{tag}.webp', quality=84, method=6, alpha_quality=90)
+        print(k, f.size, f.getchannel('A').getbbox(), *((out/f'kid-{k}-{tag}.webp').stat().st_size for tag in 'wp'))

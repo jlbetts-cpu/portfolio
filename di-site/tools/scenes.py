@@ -44,5 +44,9 @@ def picture_of(name, sizes):   # a sky the page already has, behind something el
 # The class in the grass round the stage (tools/models/kids.py): flat pictures, never drawn by the browser. "lazy" is so that the two a phone
 # has no room for are never fetched by it.
 def kid(name, sizes):
-    w, h = Image.open(root/f'assets/place/kid-{name}-w.webp').size; f = lambda t: u(f'assets/place/kid-{name}-{t}.webp')
-    return f'<img class="kid kid--{name}" src="{f("p")}" srcset="{f("p")} {w//2}w, {f("w")} {w}w" sizes="{sizes}" width="{w}" height="{h}" alt="" loading="lazy" decoding="async" fetchpriority="low">'
+    P = lambda k, t: root/f'assets/place/kid-{k}-{t}.webp'; w, h = Image.open(P(name, 'w')).size
+    def one(k, cls):
+        f = lambda t: u(f'assets/place/kid-{k}-{t}.webp'); a = Image.open(P(k, 'w')).getchannel('A'); foot = a.crop((0, int(h*.9), w, h)).getbbox(); at = f' style="transform-origin:{(foot[0]+foot[2])/2/w*100:.1f}% 100%"' if cls == 'kid__one' else ''      # it hops and rocks on its own feet
+        return f'<img class="{cls}" src="{f("p")}" srcset="{f("p")} {w//2}w, {f("w")} {w}w" sizes="{sizes}" width="{w}" height="{h}" alt="" loading="lazy" decoding="async" fetchpriority="low"{at}>'
+    folk = [k for k in (name, *(f'{name}-{i}' for i in range(2, 9))) if P(k, 'w').exists()]; turf = P(f'{name}-grass', 'w').exists()
+    return f'<span class="kid kid--{name}{" kid--deep" if turf else ""}" style="aspect-ratio:{w}/{h}"><span class="kid__folk">{"".join(one(k, "kid__one") for k in folk)}</span>{one(name + "-grass", "kid__grass") if turf else ""}</span>'

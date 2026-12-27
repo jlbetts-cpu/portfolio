@@ -43,7 +43,13 @@
 /* The class, cut out and stood in the grass round the stage (2026-12-27, Jayden: "adding like the cut outs of the kids cut outs all
    around in the grass"). Two groups further off, behind the front grass, and two close to, in it; one of each on either side, and
    nobody near the mark or the words. Measured in the land, like everything that stands on it. A phone has room for the two in front. */
-.scene .kid { position: absolute; z-index: 1; left: calc(50% + var(--land) * var(--at)); bottom: calc(var(--land) * var(--foot, 0)); width: calc(var(--land) * var(--share)); height: auto; transform: translateX(-50%); }
+/* Point at one and it hops, as the class does everywhere else on the page (js/main.js). The people move and the grass over their legs does not:
+   it is a picture of its own in front of them, and they end under it, so a hop brings a little more leg up out of the grass. */
+.kid > * { pointer-events: none; } .kid__folk { position: absolute; inset: 0; } .scene .kid img { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* a mask ends at its own box, and took the top off a head at the height of a hop: this box is a quarter taller than the picture, upwards */
+.kid--deep .kid__folk { top: -25%; -webkit-mask-image: linear-gradient(#000 87.8%, transparent 91.4%); mask-image: linear-gradient(#000 87.8%, transparent 91.4%); }
+.scene .kid--deep .kid__one { top: 20%; height: 80%; }
+.scene .kid { position: absolute; z-index: 1; pointer-events: auto; left: calc(50% + var(--land) * var(--at)); bottom: calc(var(--land) * var(--foot, 0)); width: calc(var(--land) * var(--share)); transform: translateX(-50%); }
 .kid--leap { --at: -.215; --foot: .096; --share: .066; } .kid--run { --at: .235; --foot: .092; --share: .118; }
 .kid--ties { --at: -.375; --foot: -.004; --share: .215; } .kid--fist { --at: .405; --foot: -.004; --share: .13; }
 @media (max-width: 1023px) { .kid--leap, .kid--run { display: none; } .kid--ties { --at: -.262; } .kid--fist { --at: .272; --share: .15; } }

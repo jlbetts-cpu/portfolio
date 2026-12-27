@@ -1,0 +1,38 @@
+// Gate: the class round the stage hops when you point at it (2026-12-27, Jayden: "make it so the cutout in the hero also like does
+// the little bounces on hover when i hover like the other cutouts").
+//   1. EVERY GROUP HOPS, and only when it is reached for. Still before, up by 5 to 7% of its height, back where it was inside three
+//      seconds. The others rise 5.0 to 6.7% of theirs (ACTS.cut in js/things.js), and the time in the air is read from there, not typed here.
+//   2. THE GRASS STANDS STILL. It is in front of them; if it rose with them the ground would jump.
+//   3. NOBODY IS CUT OFF. At the top of the hop the picture is the same with the fade over their legs taken away, down to the knees.
+//      The first one built took the top off a man's head: every number was right, and only the screenshot showed it.
+//   4. A finger's tap does it on a phone. Under reduced motion, or with the page's motion paused, nobody moves.
+// --self-test: puts the short fade back and freezes one group; both have to be caught, and in the right people: it once "caught" a
+// group the fault was not in, and passed.
+import { readFileSync } from 'node:fs'; import { browser, open, report, URL as PAGE } from './_lib.mjs';
+const selfTest = process.argv.includes('--self-test'), b = await browser(); let caught = 0;
+const cut = readFileSync(new URL('../../js/things.js', import.meta.url), 'utf8').match(/cut: \(T\) => .*/)[0], air = +cut.match(/clamp\(t \/ ([\d.]+)\)/)[1] * 1000, lag = +cut.match(/T\.t - ([\d.]+) \* i/)[1] * 1000;
+const groups = (pg) => pg.evaluate(() => [...document.querySelectorAll('.kid')].filter((e) => e.offsetParent).map((e) => { const r = e.getBoundingClientRect(); return { n: e.className.match(/kid--(\w+)/)[1], x: r.x + r.width / 2, y: r.y + r.height * .55, box: [r.x, r.y, r.width, r.height] }; }));
+const up = (pg, n) => pg.evaluate((n) => { const h = (e) => e ? new DOMMatrixReadOnly(getComputedStyle(e).transform).f : 0, k = document.querySelector('.kid--' + n); return { rise: Math.max(...[...k.querySelectorAll('.kid__one')].map((e) => +(-h(e) / e.offsetHeight * 100).toFixed(2))), grass: h(k.querySelector('.kid__grass')) }; }, n);
+const hold = (pg, n, ms) => pg.evaluate(([n, ms]) => document.querySelector('.kid--' + n).getAnimations({ subtree: true }).filter((a) => a.timeline === document.timeline).map((a) => { const d = a.effect.getTiming().delay; if (ms === null) a.play(); else { a.pause(); a.currentTime = d + ms; } return d; }), [n, ms]);
+const pg = await open(b, 1440, 900); if (selfTest) await pg.addStyleTag({ content: '.kid--deep .kid__folk{top:0!important;-webkit-mask-image:linear-gradient(#000 84.7%,transparent 89.2%)!important;mask-image:linear-gradient(#000 84.7%,transparent 89.2%)!important}.scene .kid--deep .kid__one{top:0!important;height:100%!important}.kid--run .kid__one{transform:none!important}' });
+await pg.waitForTimeout(400); const all = await groups(pg), rows = [], whole = []; await pg.mouse.move(720, 300);
+for (const g of all) {
+  const still = (await up(pg, g.n)).rise; await pg.mouse.move(g.x, g.y, { steps: 3 }); await pg.waitForTimeout(80); const lags = await hold(pg, g.n, air / 2), top = await up(pg, g.n); await hold(pg, g.n, air); const land = await up(pg, g.n);
+  rows.push({ n: g.n, still, up: top.rise, land: land.rise, grass: top.grass, late: lags.slice(1) });
+  // the same picture with and without the fade, with nothing behind it that blows and the land not following the pointer (js/scene.js). Counted: the spots where someone
+  // is there without it and nobody is with it, a pixel either way, since the browser draws a layer again a part of a pixel over
+  await hold(pg, g.n, air / 2); const [x, y, w, h] = g.box, clip = { x: Math.max(0, x - 10), y: y - h * .15, width: Math.min(1440 - Math.max(0, x - 10), w + 20), height: h * .8 };
+  const bare = await pg.addStyleTag({ content: '.scene__layer > :not(.kid), .hero__mark, .film { visibility: hidden !important; } .kid__grass { visibility: hidden !important; } .scene__layer { transform: translateX(-50%) !important; } .scene .kid { pointer-events: none !important; }' }); let a = await pg.screenshot({ clip }); for (let i = 0, z; i < 10; i++) { z = a; await pg.waitForTimeout(110); a = await pg.screenshot({ clip }); if (a.equals(z)) break; } const off = await pg.addStyleTag({ content: '.hero .scene .kid .kid__folk { -webkit-mask-image: none !important; mask-image: none !important; }' }), c = await pg.screenshot({ clip }); await off.evaluate((e) => e.remove()); await bare.evaluate((e) => e.remove());
+  whole.push([g.n, await pg.evaluate(async ([p, q]) => { const px = async (s) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const x = document.createElement('canvas').getContext('2d'); x.canvas.width = i.width; x.canvas.height = i.height; x.drawImage(i, 0, 0); return x.getImageData(0, 0, i.width, i.height); }, A = await px(p), B = await px(q), w = A.width; const him = (I, k) => Math.abs(I.data[k * 4] - I.data[0]) + Math.abs(I.data[k * 4 + 1] - I.data[1]) + Math.abs(I.data[k * 4 + 2] - I.data[2]) > 60; let n = 0; for (let k = w + 1; k < w * (A.height - 1) - 1; k++) if (him(B, k) && ![0, 1, -1, w, -w, w + 1, w - 1, 1 - w, -w - 1].some((d) => him(A, k + d))) n++; return n; }, [a.toString('base64'), c.toString('base64')])]);
+  await hold(pg, g.n, null); await pg.mouse.move(720, 300);
+}
+const hit = (l) => l.filter(Boolean).join(); await pg.waitForTimeout(2900); for (const r of rows) r.after = (await up(pg, r.n)).rise;
+const wrong = hit(rows.map((r) => !(r.still === 0 && r.up > 5 && r.up < 7 && Math.abs(r.land) < .3 && r.after === 0 && r.late.every((l, i) => l === lag * (i + 1))) && r.n)), hops = all.length === 4 && !wrong; caught += wrong === 'run'; report('hop: each group in the hero hops when pointed at, as the other cut-outs do, and comes back', hops, rows.map((r) => `${r.n} ${r.still} > ${r.up} > ${r.after}`).join(', '));
+if (!selfTest) report('hop: the grass in front of them stands still', rows.every((r) => r.grass === 0), rows.map((r) => r.grass).join(' '));
+const short = hit(whole.map(([n, d]) => d > 0 && n)), kept = !short; caught += short === 'ties,fist'; report('hop: nobody is cut off at the top of it', kept, whole.map((q) => q.join(' ')).join(', ')); await pg.close();
+if (!selfTest) {
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), ph = await c.newPage(); await ph.addInitScript(() => { try { sessionStorage.setItem('di:curtain', 'off'); } catch {} }); await ph.goto(PAGE); await ph.waitForTimeout(1500);
+  const seen = []; for (const g of await groups(ph)) { await ph.touchscreen.tap(g.x, g.y); await ph.waitForTimeout(80); await hold(ph, g.n, air / 2); seen.push([g.n, (await up(ph, g.n)).rise]); } report('hop: a tap does it on a phone', seen.length === 2 && seen.every(([, r]) => r > 5 && r < 7), seen.map((q) => q.join(' ')).join(', ')); await c.close();
+  for (const how of ['reduced', 'paused']) { const q = await open(b, 1440, 900, { reduced: how === 'reduced' }), m = []; if (how === 'paused') await q.evaluate(() => document.documentElement.classList.add('motion-paused')); for (const g of await groups(q)) { await q.mouse.move(g.x, g.y, { steps: 3 }); for (let i = 0; i < 3; i++) { await q.waitForTimeout(90); m.push((await up(q, g.n)).rise); } } report(`hop: nobody moves when motion is ${how}`, m.length === 12 && m.every((a) => a === 0), m.join(' ')); await q.close(); }
+}
+await b.close(); if (selfTest) { console.log(caught === 2 ? 'SELF-TEST OK: the frozen group and the head cut off were both caught' : 'SELF-TEST FAILED: gate cannot fail'); process.exitCode = caught === 2 ? 0 : 1; }

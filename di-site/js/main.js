@@ -361,6 +361,22 @@
     if (root.classList.contains('curtaining')) document.addEventListener('di:open', arrive, { once: true });
   }
 
+  /* ---- The class round the stage hops when you point at it (2026-12-27, Jayden: "make it so the cutout in the hero also like does the little
+     bounces on hover when i hover like the other cutouts") ----
+     The others are live things and their hop is ACTS.cut in js/things.js. These are pictures, so the browser is given the same hop to play:
+     the same height for their size, the same 0.44 seconds, the same rocking after it, and whoever is not touching goes 0.13 seconds later.
+     As there, one carried under the pointer by a scroll has not been reached for until the page stops, and a finger's tap does it too. The
+     grass over their legs never moves (css/scene.css). tools/gates/hop.mjs. */
+  if (!reduced.matches) {
+    const HOP = [], LONG = 2.2; for (let t = 0; t <= LONG + .001; t += t < .44 ? .04 : .08) { const q = Math.min(1, t / .44); HOP.push({ offset: Math.min(1, t / LONG), transform: `translateY(${(-23.3 * q * (1 - q)).toFixed(2)}%) rotate(${t < LONG - .05 ? (Math.sin(t * 8.5) * 3.15 * Math.exp(-t * 2.1)).toFixed(3) : 0}deg)` }); } HOP[HOP.length - 1].offset = 1;
+    $$('.kid').forEach((kid) => {
+      const ones = $$('.kid__one', kid); let over = false, last = -1e4, going = [], heard = false; const T = () => window.DIThings, held = () => root.classList.contains('curtaining') || (T() && T().moving());
+      const hop = () => { const now = performance.now(); if (now - last < 700 || !ones[0].animate || root.classList.contains('motion-paused')) return; last = now; going.forEach((a) => a.cancel()); going = ones.map((one, i) => one.animate(HOP, { duration: LONG * 1000, delay: i * 130 })); };
+      const reach = (e) => { if (e.pointerType === 'touch' || over) return; if (held()) { if (!heard && T()) { heard = true; T().settled.add(() => { if (!over && kid.matches(':hover')) { over = true; hop(); } }); } return; } over = true; hop(); };
+      kid.addEventListener('pointerenter', reach); kid.addEventListener('pointermove', reach, { passive: true }); kid.addEventListener('pointerleave', () => { over = false; }); kid.addEventListener('click', hop);
+    });
+  }
+
   /* ---- The quote ring: shaped photographs on a circle, upright, turning with the flow ---- */
   $$('.ring__orbit').forEach(orbit => {
     const items = $$('.ring__item', orbit);
