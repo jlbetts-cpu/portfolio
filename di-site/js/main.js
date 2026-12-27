@@ -23,8 +23,7 @@
      it and a host's own data-theme is never read. The dark token block in tokens.css is kept, unused. ---- */
 
   /* ---- The curtain: every load, and every reload (2026-12-27, Jayden: "make sure the curtains come out with each reload"). It hangs for a breath, then it is drawn (js/curtain.js).
-     Three things guarantee the site is never stuck behind it: a hard timeout, a floor on how long it can show, and the
-     fact that the page underneath is already laid out the moment it opens. ---- */
+     The site is never stuck behind it: it opens when everything is in, and at five seconds whether it is or not. ---- */
   const curtain = $('.curtain');
   if (curtain && root.classList.contains('curtaining')) {
     curtain.style.setProperty('--picture', `url("${new URL(curtain.dataset.cloth, document.baseURI).href}")`);
@@ -37,36 +36,34 @@
       // the cloth is drawn if it is hanging; if its picture is not here yet the two halves part instead, and nobody waits
       if (cloth && cloth.ready()) { cloth.open(gone); setTimeout(gone, 2100); } else { if (cloth) cloth.drop(); setTimeout(gone, 1200); }
     };
-    // THE CURTAIN WAITS FOR THE TYPE, NOT THE PICTURES (2026-10-16). It waited on photographs a screen and more below the
-    // fold, so on a phone over slow 4G it held the whole page until 2.27s. The painted places stand on their own sky's
-    // colour until they are here, so there is nothing for it to hide. The floor is 900ms: long enough to see it is cloth.
-    const floor = new Promise(res => setTimeout(res, 900));
-    Promise.all([document.fonts ? document.fonts.ready : Promise.resolve(), floor]).then(open);
-    setTimeout(open, 1500);
+    // THE CURTAIN WAITS FOR THE SITE (2026-12-27, Jayden: "the site should load when the curtains are closed so it doesnt lag load
+    // when you are in the site"). Since 2026-10-16 it waited for the type alone and opened in a second, on a page that still had
+    // 99 files and 7.2 MB to come: they arrived, and were unpacked and handed to the graphics card, under the visitor's own
+    // scroll. Now all of it happens behind the cloth, the pictures first and the objects after them, and it opens once they are in.
+    // It is never shut for long: 900ms at the least, to see it is cloth, and LONGEST at the most, whatever has not come. What has
+    // not comes afterwards, in the quiet, as it used to. A visitor who asks for less data is not sent what they have not reached.
+    const LONGEST = 5000, floor = new Promise(res => setTimeout(res, 900));
+    const here = (im) => im.complete && im.naturalWidth ? 1 : new Promise((res) => { im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); });
+    // the other scripts have to be here before they can be asked. A host that writes the page in by hand may never say it has been read, so either word will do
+    const read = new Promise((res) => { if (document.readyState === 'complete') setTimeout(res, 0); document.addEventListener('DOMContentLoaded', res, { once: true }); addEventListener('load', res, { once: true }); });
+    const site = read.then(() => {
+      const T = window.DIThings, B = window.DIBreeze, all = $$('img').filter((im) => im.loading !== 'lazy' || (!(T && T.thrifty) && im.getClientRects().length));
+      all.forEach((im) => { im.loading = 'eager'; });
+      return Promise.all([document.fonts ? document.fonts.ready : 1, ...all.map(here), B && B.stock(), T && T.stock()]);
+    });
+    Promise.all([site, floor]).then(open, open);
+    setTimeout(open, Math.max(900, LONGEST - performance.now()));
   }
 
-  /* ---- Nav: it leaves going down and comes back going up, and takes a ground only once there is something under it.
-     The 6px threshold is what stops it flickering on a trackpad's noise; above the fold it always shows, and keyboard
-     focus brings it back so it can never be reached while it is off screen. ---- */
+  /* ---- Nav: white words in the sky at the top of the page, and a clean white sheet from the first turn of a scroll until you
+     are back at the top (2026-12-27, Jayden: "the header should become a clean sheet on scroll"). It stays. It used to leave
+     going down, come back going up and turn bare again over every painting, so it was three things on one trip. There are two
+     lines, not one, so a finger resting at the edge cannot make it flicker. ---- */
   const nav = $('#nav');
   if (nav) {
-    // where the painted skies are, measured when the page changes size and not on every frame of a scroll: asking a page for
-    // its boxes while it is being moved makes it lay itself out again there and then (2026-12-27)
-    let last = scrollY, queued = false, spans = []; const skies = $$('[data-scene]');
-    const measure = () => { const y0 = scrollY; spans = skies.map((el) => { const r = el.getBoundingClientRect(); return [r.top + y0, r.bottom + y0]; }); upd(); };
-    const upd = () => {
-      queued = false;
-      const y = Math.max(0, scrollY), d = y - last;
-      // over a painted sky the header is white type in the sky; anywhere else it is the white bar
-      nav.classList.toggle('on-paint', spans.some(([a, b]) => a - y <= 8 && b - y >= 72));
-      if (y < 120) { nav.classList.remove('is-hidden'); last = y; return; }
-      if (Math.abs(d) < 6) return;              // under the threshold, keep `last` so a slow scroll still accumulates
-      nav.classList.toggle('is-hidden', d > 0);
-      last = y;
-    };
-    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(upd); } }, { passive: true });
-    nav.addEventListener('focusin', () => nav.classList.remove('is-hidden'));
-    measure(); addEventListener('resize', measure); if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
+    let sheet = false, queued = false;
+    const upd = () => { queued = false; const now = scrollY > (sheet ? 4 : 16); if (now !== sheet) { sheet = now; nav.classList.toggle('on-paint', !sheet); } };
+    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(upd); } }, { passive: true }); upd();
   }
 
   /* ---- The header shows where you are (2026-10-14) ----

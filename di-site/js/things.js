@@ -16,11 +16,15 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)'); const root = document.documentElement;
   /* THE QUIET. Work that would cost a frame (a file unpacked, a picture handed to the graphics card, a shader made) waits here
      until the page has loaded, the curtain is up and nothing has scrolled for a fifth of a second, and then goes one piece at a
-     time. js/breeze.js waits in the same line, so two pieces never land on one frame. */
+     time. js/breeze.js waits in the same line, so two pieces never land on one frame.
+     WHILE THE CURTAIN IS SHUT IT DOES NOT WAIT AT ALL (2026-12-27, Jayden: "the site should load when the curtains are closed so it
+     doesnt lag load when you are in the site"). There is nobody to disturb yet, so the line runs straight through, with a breath
+     between pieces for the cloth to be drawn, and stock() below puts everything the page has into it. */
   const REST = 200, line = [], settled = new Set(); let moved = -1e4, busy = false, timer = 0;
-  const calm = () => document.readyState === 'complete' && !root.classList.contains('curtaining') && performance.now() - moved > REST;
+  let shut = root.classList.contains('curtaining'); document.addEventListener('di:open', () => { shut = false; });
+  const calm = () => shut || document.readyState === 'complete' && !root.classList.contains('curtaining') && performance.now() - moved > REST;
   const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 600 }) : (f) => setTimeout(f, 30);
-  const next = () => { if (busy || !line.length) return; if (!calm()) { if (!timer) timer = setTimeout(() => { timer = 0; next(); }, 120); return; } busy = true; idle(async () => { const job = calm() && line.shift(); if (job) try { await job(); } catch {} busy = false; next(); }); };
+  const next = () => { if (busy || !line.length) return; if (!calm()) { if (!timer) timer = setTimeout(() => { timer = 0; next(); }, 120); return; } busy = true; (shut ? (f) => setTimeout(f, 0) : idle)(async () => { const job = calm() && line.shift(); if (job) try { await job(); } catch {} busy = false; next(); }); };
   const quiet = (job) => { line.push(job); next(); };
   let resting = 0; const watch = () => { const left = REST - (performance.now() - moved); if (left > 0) { resting = setTimeout(watch, left + 8); return; } resting = 0; settled.forEach((f) => f()); };
   addEventListener('scroll', () => { moved = performance.now(); if (!resting) resting = setTimeout(watch, REST + 8); }, { passive: true });
@@ -117,8 +121,8 @@ void main(){ vec4 a=textureLod(uPic,vS,0.); if(uLast<.5){ vec4 b=textureLod(uPic
     gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); return true;
   })());
   // a picture, decoded away from the page where the browser can, so handing it to the card is only a copy
-  async function picture(url) {
-    if (window.createImageBitmap) try { const b = await (await fetch(url)).blob(); return await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch {}
+  async function picture(url, kept) {
+    if (window.createImageBitmap) try { const b = kept || await (await fetch(url)).blob(); return await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch {}
     const im = new Image(); im.src = url; await im.decode(); return im;
   }
   function texture(im) {
@@ -154,7 +158,9 @@ void main(){ vec4 a=textureLod(uPic,vS,0.); if(uLast<.5){ vec4 b=textureLod(uPic
   ACTS.circle = ACTS.pull = ACTS.scene = ACTS.dance = ACTS.cast = ACTS.cut;
   // how fine the brush is, for a thing with small parts on a wide card
   const FINE = { trifecta: .62, stars: .5, ghost: .8, slips: .85, trunk: .8, education: .8 };
-  const all = new Set(), KEEP = 3; let frame = 0, fineness = 2, share = 1;
+  // A computer has room for all of them on the card at once, so one reached for is there; a phone keeps the last three and the rest as they were sent.
+  const roomy = matchMedia('(hover: hover)').matches && (navigator.deviceMemory || 8) >= 4, thrifty = !!navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''));
+  const all = new Set(), KEEP = roomy ? 99 : 3; let warm = false, frame = 0, fineness = 2, share = 1;
   // MADE READY, away from the page. A model comes packed (tools/models/squeeze.py): gzipped, each point as its step from the last.
   // This lays it out again the way the graphics card reads it, sixteen bytes a point and then the triangles, and throws the brush's
   // touches over its skin so that every bit of it gets its share, then stirred so no side is painted last. It uses nothing from
@@ -187,11 +193,13 @@ void main(){ vec4 a=textureLod(uPic,vS,0.); if(uLast<.5){ vec4 b=textureLod(uPic
   }
   class Thing {
     constructor(el) { this.el = el; this.c = el.querySelector('canvas'); this.x2 = this.c.getContext('2d'); this.name = el.dataset.thing; this.photo = 'cutout' in el.dataset; this.act = ACTS[this.name]; this.host = el.closest('[data-thing-host]') || el; this.x = this.y = this.tx = this.ty = 0; this.yaw = this.pitch = this.vy = this.vp = 0; this.h = this.vh = 0; this.over = false; this.t = 99; this.n = 0; this.p = 0; this.on_ = false; this.live = false; this.ang = 0; all.add(this); }
+    // its two files, as they were sent: three and a half megabytes for everything on the page, so they are kept
+    bring() { return this.brought || (this.brought = Promise.all([this.el.dataset.mesh, this.el.dataset.skin].map((u, i) => fetch(u, { priority: this.now ? 'auto' : 'low' }).then((r) => { if (!r.ok) throw new Error('no thing'); return i ? r.blob() : r.arrayBuffer(); }))).catch((e) => { this.brought = null; throw e; })); }
     // fetched and unpacked at once if somebody has reached for it (now), and otherwise a piece at a time in the quiet
     load(now) {
       if (now) this.now = true; if (this.asked) return this.asked; const turn = (f) => this.now ? f() : new Promise((ok, no) => quiet(() => { try { ok(f()); } catch (e) { no(e); } }));
       return (this.asked = (async () => {
-        if (!await begin() || !gl) return false; const [made, skin] = await Promise.all([fetch(this.el.dataset.mesh).then((r) => { if (!r.ok) throw new Error('no thing'); return r.arrayBuffer(); }).then((z) => away(z, oil && !this.photo ? HAND.map((q) => q.slice(0, 3)) : null, FINE[this.name] || 1)), picture(this.el.dataset.skin)]);
+        if (!await begin() || !gl) return false; const [zip, blob] = await this.bring(), [made, skin] = await Promise.all([away(zip, oil && !this.photo ? HAND.map((q) => q.slice(0, 3)) : null, FINE[this.name] || 1), picture(this.el.dataset.skin, blob)]);
         await turn(() => { if (!gl) return; const { buf, h } = made; this.d = h; this.ib = gl.UNSIGNED_SHORT; this.ibn = 2; this.kept = []; const keep = (o) => { this.kept.push(o); return o; };
           this.va = gl.createVertexArray(); gl.bindVertexArray(this.va); gl.bindBuffer(gl.ARRAY_BUFFER, keep(gl.createBuffer())); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(buf, 0, h.n * 16), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, keep(gl.createBuffer())); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(buf, h.n * 16), gl.STATIC_DRAW);
           for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i); gl.vertexAttribPointer(0, 3, gl.UNSIGNED_SHORT, true, 16, 0); gl.vertexAttribIPointer(1, 2, gl.UNSIGNED_BYTE, 16, 6); gl.vertexAttribPointer(2, 2, gl.SHORT, true, 16, 8); gl.vertexAttribPointer(3, 2, gl.UNSIGNED_SHORT, true, 16, 12); gl.bindVertexArray(null);
@@ -199,7 +207,7 @@ void main(){ vec4 a=textureLod(uPic,vS,0.); if(uLast<.5){ vec4 b=textureLod(uPic
         await turn(() => { if (!gl) return; this.tex = texture(skin); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); });
         const h = this.d; this.of = {}; h.parts.forEach((q, i) => { if (!(q.n in this.of)) this.of[q.n] = i; }); this.M = h.parts.map(I); this.vp_ = camera(h.cam); this.ground = hex(this.el.dataset.ground || '#7fae6a'); this.sky = hex(this.el.dataset.sky || '#cfe2f6');
         // drawn once behind the still, so the first touch of a hand finds it warm
-        await turn(() => { this.live = !!gl; if (this.on_ || this.now) this.draw(); }); return this.live;
+        await turn(() => { this.live = !!gl; if (this.now || !warm || (roomy && this.on_)) { warm = true; this.draw(); if (!this.on_) this.c.width = this.c.height = 0; } }); return this.live;
       })().catch(() => false)); }
     // off the screen it gives its canvas back, and the card its models but for the last few
     rest() { this.awake = this.over = false; this.el.classList.remove('is-live'); this.c.width = this.c.height = 0; if (!this.live) return; all.delete(this); all.add(this); const held = [...all].filter((t) => t.live && !t.on_); held.slice(0, Math.max(0, held.length - KEEP)).forEach((t) => t.drop()); }
@@ -246,7 +254,6 @@ void main(){ vec4 a=textureLod(uPic,vS,0.); if(uLast<.5){ vec4 b=textureLod(uPic
     all.forEach((t) => { if (!t.live || !t.on_ || !t.awake) return; for (let i = 0; i < n; i++) t.awake = t.step(dt / n); t.draw(); t.el.classList.add('is-live'); more = more || t.awake; }); if (more) wake(); }
   function wake(t) { if (t) t.awake = true; if (!frame) { if (t) { last = performance.now(); run = 0; } frame = requestAnimationFrame(tick); } }
 
-  const thrifty = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''));
   function hang(el) {
     if (still.matches) return null; const t = new Thing(el), host = t.host, hovers = matchMedia('(hover: hover)').matches;
     const place = (e) => { const r = t.c.getBoundingClientRect(); t.tx = clamp((e.clientX - r.left) / r.width * 2 - 1, -1.2, 1.2); t.ty = clamp(1 - (e.clientY - r.top) / r.height * 2, -1.2, 1.2); };
@@ -260,5 +267,8 @@ void main(){ vec4 a=textureLod(uPic,vS,0.); if(uLast<.5){ vec4 b=textureLod(uPic
     new IntersectionObserver((es) => { const e = es[es.length - 1]; t.on_ = e.isIntersecting; if (!e.isIntersecting) { t.rest(); return; } if (!thrifty && e.intersectionRatio > .3) quiet(() => { if (t.on_) t.load(); });/* not waited for: it stands in the same line */ }, { threshold: [0, .35] }).observe(el);
     new ResizeObserver(() => { t.w = t.c.clientWidth; if (t.live && t.on_ && t.el.classList.contains('is-live')) t.draw(); }).observe(t.c); return t;
   }
-  window.DIThings = { hang, wake, all, quiet, calm, moving, settled };
+  // Everything there is, brought in while the curtain is shut (js/main.js asks). On a computer each is unpacked, painted for and on the
+  // card before it opens. A phone gets the files, the shaders and one object to warm them on, and the one in front of you is unpacked when you stop at it.
+  const stock = () => still.matches || thrifty ? Promise.resolve() : Promise.allSettled([begin(), ...[...all].map((t, i) => roomy || !i ? t.load() : t.bring())]);
+  window.DIThings = { hang, wake, all, quiet, calm, moving, settled, stock, thrifty };
 })();

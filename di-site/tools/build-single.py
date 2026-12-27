@@ -39,8 +39,8 @@ css = re.sub(r'url\("\.\./(assets/ring\.webp)(?:\?v=\w+)?"\)', lambda m: f'url("
 assert not re.search(r'url\("?\.\./(?!fonts)', css), 'a stylesheet loads a picture this script does not know'
 js = '\n'.join((root/f).read_text() for f in re.findall(r'src="(js/[a-z-]+\.js)', html))
 if beside:
-    a = 'return r.arrayBuffer();'; assert js.count(a) == 1, 'the mesh is read some other way now'
-    js = js.replace(a, 'return r.json().then((j) => Uint8Array.from(atob(j.mesh), (c) => c.charCodeAt(0)).buffer);')
+    a = ': r.arrayBuffer();'; assert js.count(a) == 1, 'the mesh is read some other way now'
+    js = js.replace(a, ': r.json().then((j) => Uint8Array.from(atob(j.mesh), (c) => c.charCodeAt(0)).buffer);')
 
 body = re.sub(r'<source\b[^>]*type="image/avif"[^>]*>', '', body)
 # the strip's second and third runs are copies of the first, for the loop: inlined they would double fifteen photographs' worth of

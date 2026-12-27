@@ -93,16 +93,17 @@
    height, so it is still a live region. */
 .field__message:empty { min-height: 0; margin-top: 0; }
 
-/* THE HEADER HAS NO BOX (2026-12-27, Jayden: "the header also i feel like needs to be redesigned to fit and the ui elements to
-   be cleaner"). Over a painted sky it is white type standing in the sky and nothing else; over the page it is one clean
-   white bar, edge to edge, on a hairline. js/main.js says which (.on-paint) by what is under it. It leaves going down
-   and comes back going up, and keyboard focus always brings it back. It replaced the floating white capsule and the
-   four blurred layers under it: the capsule was the one thing in the sky that was not painted, and the blur smeared
-   every card that passed beneath it. */
-.nav { position: fixed; inset: 0 0 auto 0; z-index: var(--z-nav); color: var(--ink); background: var(--bg-overlay); box-shadow: inset 0 -1px 0 var(--line); transition: transform var(--dur-move) var(--ease-out), background-color var(--dur-state) var(--ease-out), color var(--dur-state) var(--ease-out), box-shadow var(--dur-state) var(--ease-out); }
-.nav.on-paint { color: var(--on-paint); background: transparent; box-shadow: none; pointer-events: none; }
+/* THE HEADER IS WORDS IN THE SKY, THEN A SHEET (2026-12-27, Jayden: "the header should become a clean sheet on scroll"). At the
+   top of the page it is white type standing in the painted sky and nothing else. From the first turn of a scroll one clean
+   white sheet comes down behind it, edge to edge, on a hairline, and stays until you are back at the top. js/main.js says
+   which (.on-paint). The sheet is a layer of its own that slides, so nothing is painted again while the page moves. It
+   replaced a bar that left going down, came back going up and turned bare over every painting, and before that a floating
+   white capsule over a blur that smeared every card beneath it. */
+.nav { position: fixed; inset: 0 0 auto 0; z-index: var(--z-nav); color: var(--ink); transition: color var(--dur-state) var(--ease-out); }
+.nav::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--bg-overlay); box-shadow: inset 0 -1px 0 var(--line); transition: transform var(--dur-move) var(--ease-out); }
+.nav.on-paint { color: var(--on-paint); pointer-events: none; }
+.nav.on-paint::before { transform: translateY(-101%); }
 .nav.on-paint a, .nav.on-paint button { pointer-events: auto; }
-.nav.is-hidden { transform: translateY(-101%); }
 .nav__bar { height: 72px; display: flex; align-items: center; gap: var(--sp-2); }
 .nav__brand { display: inline-flex; align-items: center; gap: var(--sp-3); height: var(--hit); margin-right: auto; color: inherit; font-family: var(--font-display); font-size: 1rem; font-weight: 600; letter-spacing: -0.014em; white-space: nowrap; transition: opacity var(--t) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 .nav__brand:active { transform: scale(var(--press-text)); }
@@ -131,7 +132,9 @@
 @media (max-width: 767px) { .nav__bar { height: 64px; } .nav__links, .nav__subscribe { display: none; } .nav__menu { display: inline-flex; } }
 /* the narrowest phones: the name and the menu button share 280px, and at the full size the button hung 22px off the screen (2026-12-27) */
 @media (max-width: 359px) { .nav__brand { font-size: .9375rem; gap: var(--sp-2); } .nav__glyph { width: 24px; height: 26px; } .nav__panel { margin-left: 0; } .nav__bar { gap: var(--sp-1); } }
-@media (prefers-reduced-motion: reduce) { .nav { transition: background-color var(--dur-state) linear, color var(--dur-state) linear; } .nav.is-hidden { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .nav::before { transition: opacity var(--dur-state) linear; } .nav.on-paint::before { transform: none; opacity: 0; } }
+/* it is always there now, so what the keyboard reaches is brought in below it and never left under it */
+a, button, input { scroll-margin-top: 96px; }
 
 /* Menu sheet (mobile) */
 .sheet { position: fixed; inset: 0 0 0 auto; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 10px var(--gutter) var(--gutter); background: var(--bg-overlay); color: var(--ink); border: 0; z-index: var(--z-dialog); transform: translateX(100%); transition: transform var(--dur-move) var(--ease-settle), display var(--dur-move) allow-discrete, overlay var(--dur-move) allow-discrete; }
@@ -244,7 +247,7 @@
 .lightbox .dialog__close { width: var(--hit); height: var(--hit); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .lightbox__figure, .lightbox[open] .lightbox__figure { transform: none; transition: none; } }
 
-/* The curtain: the first load of a session only. IT IS CLOTH (2026-12-27: "i want the curtains to be real on open too"):
+/* The curtain: every load, and the site loads behind it (js/main.js). IT IS CLOTH (2026-12-27: "i want the curtains to be real on open too"):
    one velvet hanging modelled in Blender and painted down its folds, drawn by js/curtain.js as a stage's is, gathered
    from the middle. It was two flat panels of the page's own white. Until the cloth is up, and where WebGL2 is missing,
    the same picture on two halves stands in for it, and parts. */
@@ -261,4 +264,7 @@
 .curtain__cloth { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* the mark in white on the cloth, gone as it opens. The loading bar went: a curtain is not a progress report. */
 .curtain__mark { position: absolute; left: 50%; top: 50%; width: clamp(88px, 9vw, 124px); height: auto; color: var(--on-paint); transform: translate(-50%, -50%); transition: opacity 260ms var(--ease-out), transform 420ms var(--ease-out); }
+/* if the site is still coming after two seconds the mark breathes, so a slow line never looks like a page that has stopped */
+@keyframes waiting { to { opacity: .5; } }
+.curtain:not(.is-open) .curtain__mark { animation: waiting 1400ms 2s var(--ease-in-out) infinite alternate; }
 .curtain.is-open .curtain__mark { opacity: 0; transform: translate(-50%, -50%) scale(.96); }

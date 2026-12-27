@@ -1,5 +1,18 @@
 # Build log — Developmental Improvisation, home page
 
+## v70 (2026-12-27): the site loads behind the curtain, and the header is a sheet
+*"the header should become a clean sheet on scroll also the site should load when the curtains are closed so it doesnt lag load when you are in the site."*
+
+**What was still coming.** The curtain waited for the type and nothing else, by a decision of 2026-10-16. When it opened there were 99 files and 7.2 MB to go on a computer and 120 on a phone. They arrived under the visitor's scroll, and unpacking them held the page for 3.5 seconds in all on the way down, half a second at the worst.
+
+**What it does now.** The curtain waits for the site: pictures first, then the wind, then the objects. On a computer everything is on the graphics card before it opens and a trip down the page fetches nothing; the page is held for 0.2 seconds in all, and never for more than 63ms at once. On a phone every file is in, and the one object in front of you is unpacked when you stop at it. It opens after 2.2 seconds on this machine (no graphics card), 1.3 for a phone; on a phone at 30 Mbit/s 2.4, and at 10 it reaches the five-second limit with a few objects still to come, which arrive in the quiet as before.
+
+**What nearly undid it.** The cloth was swaying at the full rate while it waited, and with no graphics card that took the machine from the very loading it was covering: 14 seconds where 2 would do. Shut, it sways twenty times a second, and hangs still where even that is too much.
+
+**A mistake of v69's, put right.** A note written in front of a line of `js/curtain.js` silenced it, and the cloth had been drawn at 300 by 150 and stretched over the window: soft, on every load. A pixel of the page also showed down both outer edges. Every check was green, because the check asked whether the window was crimson. It measures the cloth and reads its edges now.
+
+**The header.** White words in the sky at the top, one clean white sheet from the first turn of a scroll, and it stays. It had been three things on one trip: hidden going down, back going up, bare again over each painting. The check found two fields at the foot of the page landing underneath it by keyboard; everything reachable has room above it now.
+
 ## v69 (2026-12-27): it moves freely, and the class is in the grass
 *"okay fix the lags please and loading to be more optimized."* Then: *"only the middle testimonial should have stars ... adding like the cut outs of the kids ... all around in the grass"*, and *"the creativity circle section i think the back should just be like the background not that purple color."*
 

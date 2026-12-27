@@ -4,7 +4,8 @@
 //   1. THE SCROLL HAS THE MACHINE TO ITSELF. While the page moves, by the wheel, nothing is drawn, uploaded, compiled or read back: 0.
 //      (While it moves: from the first turn of the wheel to the last. Counted in the page, by standing in for the calls themselves.)
 //   2. IT COMES TO LIFE WHEN IT STOPS. The same objects answer the pointer afterwards, or the first rule would be kept by breaking them.
-//   3. THE OPENING IS LIGHT. Nothing of any model but its still picture is fetched before you scroll, and the first screen of a phone is
+//   3. WITHOUT A CURTAIN, THE OPENING IS LIGHT. (With one, which is every ordinary visit, the whole site comes in behind it and curtain.mjs
+//      holds it to that.) Nothing of any model but its still picture is fetched before you scroll, and the first screen of a phone is
 //      under its budget. The page's own file is under 200 KB.
 //   4. NOTHING MOVES IN SECRET. Under the page's pause, not one drawing in a second and a half.
 // --self-test: a drawing on every scroll, a model fetched at the start, and a wind that does not hear the pause. Each must be caught.

@@ -95,8 +95,9 @@ for (const [w, h] of [[1440, 900], [1024, 768], [390, 844], [320, 640]]) {
     const strip = { across: Math.round(ph[1].left - ph[0].right), down: Math.round(its[1].left - its[0].right), corner: parseFloat(getComputedStyle(document.querySelector('.reel .photo')).borderTopLeftRadius) };
     return { overflow, lines, edges: [...edges], cards, cross, ragged, oneInk, drawn, peek, peekOk, weights: [...weights].sort(), notCapsule, darks, footLine, capGap: Math.round(capGap), rowExcess: Math.round(rowExcess), methodRagged: Math.round(methodRagged), strip, grey };
   }, PAINT);
-  // the header has its hairline over the page and none over a sky (nav.mjs has both states): read over the first section
-  await pg.evaluate(() => scrollTo(0, document.querySelector('#about').getBoundingClientRect().top + scrollY + 40)); await pg.waitForTimeout(500); r.navLine = await pg.evaluate(() => getComputedStyle(document.querySelector('.nav')).boxShadow !== 'none');
+  // the header has its hairline once it is a sheet and none at the top (nav.mjs has both states): read over the first section, on the sheet itself, which
+  // is a layer behind the words since 2026-12-27 and has to be down for its line to count
+  await pg.evaluate(() => scrollTo(0, document.querySelector('#about').getBoundingClientRect().top + scrollY + 40)); await pg.waitForTimeout(500); r.navLine = await pg.evaluate(() => { const s = getComputedStyle(document.querySelector('.nav'), '::before'); return s.boxShadow !== 'none' && new DOMMatrix(s.transform).m42 === 0; });
   // five lines at every width by design (the display runs to 96px); six means the measure or the clamp has slipped
   const ok = r.overflow <= 0 && r.lines <= 5 && r.edges.length === 1 && r.cards.length === 3 && new Set(r.cards).size === 1 && r.cross === 0 && r.ragged === 0 && r.oneInk && r.drawn.length === 0 && r.peekOk
     && r.weights.join() === '400,600' && r.notCapsule.length === 0 && r.darks.length === 0 && r.navLine && r.footLine && r.capGap <= 2 && r.rowExcess <= 2 && r.methodRagged <= 1

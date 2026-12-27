@@ -1,15 +1,15 @@
-// Gate: the header leaves going down and comes back going up. It was a floating pill from
-// 2026-10-13; since 2026-12-27 ("The header also i feel like needs to be redesigned to fit and the ui elements to be
-// cleaner") it has two states: over a painted sky it is white words in the sky, with no ground and no edge of its own, and
-// over the page it is a solid white bar, no blur, with one hairline under it. Past the fold a downward scroll takes it off screen and any upward scroll brings it straight back;
-// keyboard focus reveals it wherever it is, so a tab stop can never sit off screen. Both viewports.
+// Gate: the header is words in the sky, then a clean sheet (2026-12-27, Jayden: "the header should become a clean sheet on
+// scroll"). At the top of the page it is white words with no ground and no edge. From the first turn of a scroll it stands on a
+// white sheet, the whole width, no blur, one hairline under it, its words in the ink; and it stays there, going down, coming
+// up, and over every painting on the way, until the page is back at its top. This gate held the opposite until that day (it
+// left going down, came back going up and turned bare again over a painting), so those checks are changed with the decision.
+// It must not flicker at the edge, and since it is always there, nothing the keyboard reaches may be left underneath it.
 // Since 2026-10-14 it also shows where you are (his pick): the link for the section being read is the second weight,
 // with aria-current, and nothing else. Read at six places down the page at 1440: nothing on the hero, About on either
 // About section, nothing on the ring, Testimonials on the testimonials, Contact at the foot. No link changes width by
 // as much as 0.1px between any of them (each holds its 600 width invisibly), and the labels stay on the name's centre
 // line (it slipped 4.85px below it once, the first time the width was held).
-// --self-test: raises the hide threshold past the scroll the gate makes, and expects the "leaves going down" check to
-// fail; then strips aria-current as it is set ("unmarked") and drops the held width ("shifts"), and expects "where" to
+// --self-test: a header that never hears the scroll, which must fail; then strips aria-current as it is set ("unmarked") and drops the held width ("shifts"), and expects "where" to
 // fail on each.
 import { browser, open, report } from './_lib.mjs';
 const selfTest = process.argv.includes('--self-test');
@@ -19,38 +19,29 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const pg = await open(b, w, h);
   if (selfTest) await pg.evaluate(() => { const n = document.querySelector('#nav'); n.classList.remove = () => {}; n.classList.toggle = () => {}; });
   const st = () => pg.evaluate(() => {
-    const n = document.querySelector('#nav'), r = n.getBoundingClientRect(), cs = getComputedStyle(n), sky = n.classList.contains('on-paint');
-    return { hidden: n.classList.contains('is-hidden'), bare: sky && /, 0\)$/.test(cs.backgroundColor) && cs.boxShadow === 'none' && cs.color === 'rgb(255, 255, 255)', bar: !sky && /^rgb\(255, 255, 255\)$/.test(cs.backgroundColor) && cs.backdropFilter === 'none' && cs.boxShadow !== 'none' && cs.color !== 'rgb(255, 255, 255)', top: Math.round(r.top), fixed: cs.position };
+    const n = document.querySelector('#nav'), r = n.getBoundingClientRect(), cs = getComputedStyle(n), sh = getComputedStyle(n, '::before'), low = new DOMMatrix(sh.transform).m42;
+    return { fixed: cs.position === 'fixed' && r.top === 0 && Math.round(r.width) >= innerWidth - 20, bare: low <= -r.height && cs.color === 'rgb(255, 255, 255)' && /, 0\)$/.test(cs.backgroundColor), sheet: low === 0 && sh.opacity === '1' && sh.backgroundColor === 'rgb(255, 255, 255)' && sh.backdropFilter === 'none' && sh.boxShadow !== 'none' && cs.color !== 'rgb(255, 255, 255)' };
   });
   const at = async (y) => { await pg.evaluate(v => scrollTo(0, v), y); await pg.waitForTimeout(500); return st(); };
-  const top = await st();
-  const ab = await pg.evaluate(() => Math.round(document.querySelector('#about').getBoundingClientRect().top + scrollY)); const down = await at(ab + 300);
-  const up = await at(ab + 100);
-  const back = await at(0);
-  await at(2000); await at(2700);
-  const wasHidden = (await st()).hidden;
-  await pg.evaluate(() => document.querySelector('.nav__brand').focus());
-  await pg.waitForTimeout(250);
-  const focusBack = wasHidden && !(await st()).hidden;
-  const r = {
-    fixed: top.fixed === 'fixed',
-    bareOnTheSky: !top.hidden && top.bare && top.top === 0,
-    leavesDown: down.hidden && down.top < -20,
-    comesBackUp: !up.hidden && up.top === 0 && up.bar,
-    bareAgainAtTop: !back.hidden && back.bare,
-    focusBack,
-  };
+  const top = await st(), ys = await pg.evaluate(() => ['#about', '.breath', '.close'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().top + scrollY)));
+  const first = await at(24), down = await at(ys[0] + 300), sky = await at(ys[1] + 40), night = await at(ys[2] + 40), up = await at(ys[1] - 200), back = await at(0);
+  // the edge: a finger resting there, a few pixels either way, changes it once and not again
+  const flips = await pg.evaluate(async () => { let n = 0; const o = new MutationObserver((l) => { n += l.length; }); o.observe(document.querySelector('#nav'), { attributes: true, attributeFilter: ['class'] }); for (const y of [12, 18, 13, 17, 12, 18, 10, 17]) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } o.disconnect(); return n; });
+  // the keyboard, backwards up the page, where the sheet would cover what it reaches
+  await pg.evaluate((y) => { scrollTo(0, y); const l = [...document.querySelectorAll('main a, main button, footer a')].filter((e) => e.getClientRects().length && !e.closest('dialog')); l[l.length - 1].focus(); }, ys[2]);
+  let under = 0; for (let i = 0; i < 14; i++) { await pg.keyboard.press('Shift+Tab'); await pg.waitForTimeout(40); under += await pg.evaluate(() => { const e = document.activeElement; if (!e || e.closest('#nav, dialog') || e === document.body) return 0; const r = e.getBoundingClientRect(); return r.top < document.querySelector('#nav').getBoundingClientRect().height - 1 && r.bottom > 0 && r.height < innerHeight * .6 ? 1 : 0; }); }
+  const r = { fixed: top.fixed && down.fixed, bareAtTheTop: top.bare, sheetFromTheFirstTurn: first.sheet, staysGoingDown: down.sheet, staysOverAPainting: sky.sheet && night.sheet, staysComingUp: up.sheet, bareAgainAtTop: back.bare, steadyAtTheEdge: flips <= 1, nothingUnderIt: under === 0 };
   const ok = Object.values(r).every(Boolean);
   allOk = allOk && ok;
   report(`nav ${w}×${h}`, ok, JSON.stringify(r));
   await pg.close();
 }
-// under reduced motion it must still work — it just must not slide
+// under reduced motion it must still come: it just must not slide
 const pg = await open(b, 1440, 900, { reduced: true });
-await pg.evaluate(() => scrollTo(0, 1400)); await pg.waitForTimeout(500);
-const rm = await pg.evaluate(() => { const n = document.querySelector('#nav'); const cs = getComputedStyle(n); return { hidden: n.classList.contains('is-hidden'), transform: cs.transform, top: Math.round(n.getBoundingClientRect().top) }; });
-const rmOk = rm.hidden && (rm.transform === 'none' || rm.transform === 'matrix(1, 0, 0, 1, 0, 0)') && rm.top === 0;
-if (!selfTest) { allOk = allOk && rmOk; report('nav (reduced): hides the class, never the slide', rmOk, JSON.stringify(rm)); }
+const look = () => pg.evaluate(() => { const c = getComputedStyle(document.querySelector('#nav'), '::before'); return [c.transform, c.opacity]; }); const rt = await look();
+await pg.evaluate(() => scrollTo(0, 1400)); await pg.waitForTimeout(500); const rs = await look();
+const rmOk = rt[0] === 'none' && rt[1] === '0' && rs[0] === 'none' && rs[1] === '1';
+if (!selfTest) { allOk = allOk && rmOk; report('nav (reduced): the sheet comes without sliding', rmOk, JSON.stringify({ top: rt, scrolled: rs })); }
 await pg.close();
 // The brand is the black-and-white logo and the name (2026-10-13, "can we just use the black and white di logo"): one
 // small copy of the mark, in the ink and nothing else. It was the name alone from 2026-10-03, because the coloured
