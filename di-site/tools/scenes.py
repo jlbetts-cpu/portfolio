@@ -41,3 +41,8 @@ def view(name, sizes):   # one painting, whole
 def picture_of(name, sizes):   # a sky the page already has, behind something else
     q = lambda t: ', '.join(f'{u(f"assets/place/{name}-{x}.{t}")} {w}w' for x, w in ((x, Image.open(root/f'assets/place/{name}-{x}.webp').size[0]) for x in 'mw')); w, h = Image.open(root/f'assets/place/{name}-m.webp').size
     return f'<picture><source type="image/avif" srcset="{q("avif")}" sizes="{sizes}"><source type="image/webp" srcset="{q("webp")}" sizes="{sizes}"><img src="{u(f"assets/place/{name}-m.webp")}" width="{w}" height="{h}" alt="" loading="lazy" decoding="async"></picture>'
+# The class in the grass round the stage (tools/models/kids.py): flat pictures, never drawn by the browser. "lazy" is so that the two a phone
+# has no room for are never fetched by it.
+def kid(name, sizes):
+    w, h = Image.open(root/f'assets/place/kid-{name}-w.webp').size; f = lambda t: u(f'assets/place/kid-{name}-{t}.webp')
+    return f'<img class="kid kid--{name}" src="{f("p")}" srcset="{f("p")} {w//2}w, {f("w")} {w}w" sizes="{sizes}" width="{w}" height="{h}" alt="" loading="lazy" decoding="async" fetchpriority="low">'

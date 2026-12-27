@@ -2,15 +2,20 @@
 // photograph on photograph, every item inside the stage, hover eases the drift to a stop and leaving resumes it, and
 // scrolling turns it faster than the drift. The hero's bento used to be half this gate; it is gone from the page, so
 // its assertions are gone from here rather than left to pass on nothing.
-// --self-test: sets --ring-r to 90 and expects the photo-on-photo check to fail at 1440×900.
+// It stands on the page's own white with the same air over it as under it (2026-12-27, Jayden: "the back should just be like the background not that
+// purple color"), to 4px.
+// --self-test: gives it back its violet, and sets --ring-r to 90 and expects the photo-on-photo check to fail at 1440×900.
 import { browser, open, report } from './_lib.mjs';
 const selfTest = process.argv.includes('--self-test');
 const b = await browser();
 const VP = selfTest ? [[1440, 900]] : [[1440, 900], [1024, 768], [390, 844], [320, 640]];
-let allOk = true;
+let allOk = true, violet = false;
 for (const [w, h] of VP) {
   const pg = await open(b, w, h);
   if (selfTest) await pg.evaluate(() => document.documentElement.style.setProperty('--ring-r', '90'));
+  if (selfTest) await pg.evaluate(() => { document.querySelector('#quote').style.background = '#F4F4FF'; });
+  const ground = await pg.evaluate(() => { const q = document.querySelector('#quote'), s = q.querySelector('.ring__stage').getBoundingClientRect(), top = q.previousElementSibling.querySelector('.tell__row').getBoundingClientRect().bottom, foot = q.nextElementSibling.querySelector('.scene').getBoundingClientRect().top, bg = getComputedStyle(q).backgroundColor; return { white: bg === 'rgba(0, 0, 0, 0)' || bg === getComputedStyle(document.body).backgroundColor, over: Math.round(s.top - top), under: Math.round(foot - s.bottom) }; });
+  const grounded = ground.white && Math.abs(ground.over - ground.under) <= 4; report(`ring ${w}×${h}: on the page's own white, the same air over it as under it`, grounded, JSON.stringify(ground)); if (selfTest) violet = !grounded;
   await pg.evaluate(() => { const s = document.querySelector('.ring__stage'); scrollTo(0, scrollY + s.getBoundingClientRect().top + s.offsetHeight / 2 - innerHeight / 2); });
   await pg.waitForTimeout(400);
   const res = await pg.evaluate(() => {
@@ -79,4 +84,4 @@ for (const [w, h] of VP) {
   await pg.close();
 }
 await b.close();
-if (selfTest) { const caught = !allOk; console.log(caught ? 'SELF-TEST OK: the injected overlap was caught' : 'SELF-TEST FAILED: gate cannot fail'); process.exitCode = caught ? 0 : 1; }
+if (selfTest) { const caught = !allOk && violet; console.log(caught ? 'SELF-TEST OK: the injected overlap and the violet were both caught' : 'SELF-TEST FAILED: gate cannot fail'); process.exitCode = caught ? 0 : 1; }

@@ -88,7 +88,6 @@
 .tell__figure { margin: 0; width: 100%; }
 .tell__figure .photo { width: 100%; height: 100%; border-radius: var(--r-tile); }
 .tell__copy { order: -1; display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-6); border-radius: var(--r-tile); background: var(--band); }
-.band .tell__copy { background: var(--bg); }
 .tell__title { margin-bottom: var(--sp-2); font-family: var(--font-display); font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: var(--ls-h1); font-weight: 600; color: var(--ink); text-wrap: balance; max-width: 16em; }
 .tell__p { font-size: var(--fs-read); line-height: var(--lh-read); color: var(--ink); max-width: 34em; text-wrap: pretty; }
 @media (min-width: 760px) { .tell__copy { padding: var(--sp-8); } }
@@ -179,18 +178,20 @@ html:not(.js) .film__poster, html:not(.js) .film__play { display: none; }
 .voices { gap: var(--tile-gap); }
 .voices > .voice { grid-column: 1 / -1; transition-delay: calc(var(--stagger) * var(--d, 0)); }
 .voice { position: relative; display: flex; flex-direction: column; padding: 0 var(--sp-6) var(--sp-6); border-radius: var(--r-tile); overflow: hidden; isolation: isolate; background: var(--sky-night); }
-/* the sky at night, each card its own piece of it; and the stars, hung from the top of the card on their cords */
+/* the sky at night, each card its own piece of it. The middle one has the stars, hung from its top on their cords, and only that one
+   (2026-12-27, Jayden: "only the middle testimonial should have stars"). The words are on each card's floor, so the three quotes
+   end on one line whether there are stars over them or sky. */
 .voice__sky { position: absolute; inset: 0; z-index: -1; } .voice__sky img { position: absolute; inset: 0; width: 100%; height: 124%; object-fit: cover; object-position: 0% 100%; }
 .voice:nth-child(2) .voice__sky img { object-position: 52% 100%; } .voice:nth-child(3) .voice__sky img { object-position: 100% 100%; }
 .voice__stars { position: relative; margin: 0 calc(var(--sp-6) * -1); aspect-ratio: 1600 / 760; }
 .voice__stars .thing { width: 100%; }
-.voice__quote { margin-top: var(--sp-6); font-size: var(--fs-quote); line-height: var(--lh-quote); letter-spacing: var(--ls-quote); text-wrap: pretty; }
+.voice__quote { margin-top: auto; padding-top: var(--sp-6); font-size: var(--fs-quote); line-height: var(--lh-quote); letter-spacing: var(--ls-quote); text-wrap: pretty; }
 .voice__quote::before { content: "\201C"; }
 .voice__quote::after { content: "\201D"; }
-.voice__who { margin-top: auto; padding-top: var(--sp-8); }
+.voice__who { padding-top: var(--sp-8); }
 .voice__name { font-size: var(--fs-read); font-weight: 600; line-height: 1.4; }
 .voice__role { font-size: var(--fs-small); line-height: 1.4; }
-@media (min-width: 760px) { .voice { padding: 0 var(--sp-8) var(--sp-8); } .voice__stars { margin-inline: calc(var(--sp-8) * -1); } }
+@media (min-width: 760px) { .voice { padding: 0 var(--sp-8) var(--sp-8); } .voice__quote { padding-top: var(--sp-8); } .voice__stars { margin-inline: calc(var(--sp-8) * -1); } }
 @media (min-width: 1024px) { .voices > .voice { grid-column: span 4; } }
 /* FROM THE LEFT (2026-11-19, "the testimonials section ... just dont feel organized"). They were centred on 2026-10-14
    because every section was then; since the sections became Some Wins' tiles on 2026-11-17 everything above reads from

@@ -3,32 +3,52 @@
    the clouds on the horizon, the far hills, the middle where the thing is, and the grass nearest you. js/scene.js moves
    them apart as the page scrolls and as the pointer goes across; without it they are simply a picture. */
 
-.scene { --land: max(100vw, 1100px); --drop: 0px; --px: 0; --py: 0px; position: absolute; inset: 0; overflow: hidden; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.scene { --land: max(100vw, 1100px); --drop: 0px; position: absolute; inset: 0; overflow: hidden; pointer-events: none; user-select: none; -webkit-user-select: none; }
 .scene--morning { background: var(--sky-morning); } .scene--noon { background: var(--sky-noon); } .scene--golden { background: var(--sky-golden); } .scene--night { background: var(--sky-night); }
-/* --deep is how far away a layer is: 0 is the grass at your feet, 1 the sky. It decides both moves. The land is drawn 4%
-   wide of the screen, so the pointer's move never shows its edge. */
-.scene__layer { position: absolute; left: 50%; bottom: var(--drop); width: calc(var(--land) * 1.04); transform: translate3d(calc(-50% + var(--px) * (1 - var(--deep)) * -14px), calc(var(--py) * var(--deep)), 0); will-change: transform; }
+/* --deep is how far away a layer is: 0 is the grass at your feet, 1 the sky. It decides both moves: the scroll's is below, tied
+   to the scroll by the browser itself, and the pointer's is written on each layer by js/scene.js. The land is drawn 4% wide of
+   the screen, so the pointer's move never shows its edge. A place far from the screen is flat: twenty layers of a screen each,
+   all held on the graphics card at once, is what a phone runs out of (2026-12-27, "fix the lags please"). */
+.scene__layer { position: absolute; left: 50%; bottom: var(--drop); width: calc(var(--land) * 1.04); transform: translateX(-50%); }
+.is-near .scene__layer { will-change: transform; }
 .scene__layer img { width: 100%; height: auto; max-width: none; }
 /* the sky runs from the top of the place to its horizon, whatever the screen: deep behind the words, light where it meets the hills */
-.scene__layer--sky { left: 0; right: 0; top: -72px; bottom: calc(var(--drop) + var(--land) * .20); width: auto; transform: translate3d(0, calc(var(--py) * .5), 0); }
+.scene__layer--sky { left: 0; right: 0; top: -72px; bottom: calc(var(--drop) + var(--land) * .20); width: auto; transform: none; --deep: .5; }
 .scene__layer--sky picture { position: absolute; inset: 0; } .scene__layer--sky img { width: 100%; height: 100%; object-fit: fill; }
 .scene__layer--cloud { --deep: .86; bottom: calc(var(--drop) + var(--land) * .07); } .scene__layer--far { --deep: .62; } .scene__layer--stage, .scene__layer--meadow, .scene__layer--school, .scene__layer--seats { --deep: .28; } .scene__layer--front { --deep: 0; }
 /* the same painting in the breeze (js/breeze.js), laid over the still one's place */
 .scene__wind { position: absolute; inset: 0; width: 100%; height: 100%; }
 .scene__layer.is-blowing > picture { visibility: hidden; }
-/* the clouds drift by themselves, under the page's one pause */
-.scene__layer--cloud picture { animation: clouds 48s ease-in-out infinite alternate; }
-@keyframes clouds { from { transform: translateX(-1.6%); } to { transform: translateX(1.6%); } }
-.motion-paused .scene__layer--cloud picture { animation-play-state: paused; }
+/* Scrolled, the far layers hang back. In the hero they fall behind as it leaves; a place further down is level when it is in the
+   middle of the screen. No script: it moves with the scroll, on the frame the scroll does. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero, .place, .breath, .close, .scene { overflow: clip !important; }      /* hidden makes a box that scrolls, and the timeline would be that box's */
+    .place, .breath, .close { view-timeline: --place block; }
+    .is-near .scene__layer { animation: pass linear both; animation-timeline: --place; }
+    .hero.is-near .scene__layer, .hero.is-near .hero__mark { animation: leave linear both; animation-timeline: scroll(root block); animation-range: 0 100vh; }
+  }
+}
+@keyframes pass { from { translate: 0 calc(var(--deep) * -15vh); } to { translate: 0 calc(var(--deep) * 15vh); } }
+@keyframes leave { from { translate: 0 0; } to { translate: 0 calc(var(--deep) * 34vh); } }
 /* a phone is given the middle of the land, cut out, drawn at the size it has in the whole */
 @media (max-width: 480px) { .scene__layer:not(.scene__layer--sky) { width: calc(var(--land) * 1.04 * .45); } }
-@media (prefers-reduced-motion: reduce) { .scene__layer--cloud picture { animation: none; } .scene__layer { will-change: auto; } }
 
 /* A live thing that stands in a landscape: it goes with the layer it stands on, and its size is a share of the land's. */
 .scene .thing { left: 50%; bottom: var(--foot, 10%); width: calc(var(--share, 24%) * var(--cut, 1)); }
 .scene .thing__near { height: 44%; }
 .scene [data-thing="dance"] { --share: 54%; --foot: 9%; } .scene [data-thing="cast"] { --share: 25%; --foot: 16%; left: 27%; } .scene [data-thing="ghost"] { --share: 24%; --foot: 10%; }
 @media (max-width: 480px) { .scene .thing { --cut: 2.222; } .scene [data-thing="dance"] { --share: 34%; } .scene [data-thing="cast"] { --share: 19%; --foot: 3%; left: 31%; } }
+
+/* The class, cut out and stood in the grass round the stage (2026-12-27, Jayden: "adding like the cut outs of the kids cut outs all
+   around in the grass"). Two groups further off, behind the front grass, and two close to, in it; one of each on either side, and
+   nobody near the mark or the words. Measured in the land, like everything that stands on it. A phone has room for the two in front. */
+.scene .kid { position: absolute; z-index: 1; left: calc(50% + var(--land) * var(--at)); bottom: calc(var(--land) * var(--foot, 0)); width: calc(var(--land) * var(--share)); height: auto; transform: translateX(-50%); }
+.kid--leap { --at: -.215; --foot: .096; --share: .066; } .kid--run { --at: .235; --foot: .092; --share: .118; }
+.kid--ties { --at: -.375; --foot: -.004; --share: .215; } .kid--fist { --at: .405; --foot: -.004; --share: .13; }
+@media (max-width: 1023px) { .kid--leap, .kid--run { display: none; } .kid--ties { --at: -.262; } .kid--fist { --at: .272; --share: .15; } }
+@media (max-width: 480px) { .kid--ties { --at: -.104; --share: .158; } .kid--fist { --at: .13; --share: .098; } }
+@media (max-width: 359px) { .kid--ties { --at: -.082; --share: .132; } .kid--fist { --at: .105; --share: .088; } }
 
 /* ---------- The words in a painting ----------
    White, always (2026-12-27, Jayden: "I would want the text to be white on the paint"). The skies are painted deep where
@@ -41,7 +61,7 @@
 .hero { --peek: clamp(48px, 7vh, 72px); --land: max(100vw, 1100px); --sink: min(0px, calc(50svh - var(--land) * .315)); position: relative; min-height: 640px; height: calc(100vh - var(--peek)); overflow: hidden; isolation: isolate; }
 @supports (height: 100svh) { .hero { height: calc(100svh - var(--peek)); } }
 .hero .scene, .close .scene { --drop: min(0px, calc(50svh - var(--land) * .315)); }
-.hero .scene__layer--sky { top: 0; transform: translate3d(0, var(--py), 0); }
+.hero .scene__layer--sky { top: 0; --deep: 1; }
 /* 30.8% of the land's width up from its foot is the top of the stage */
 .hero__words { position: absolute; inset: 72px 0 calc(var(--sink) + var(--land) * .308); display: grid; align-content: center; justify-items: center; gap: clamp(20px, 3.6svh, 36px); text-align: center; }
 .hero__title { font-family: var(--font-display); font-size: clamp(2.375rem, min(1.35rem + 3.9vw, 8.4svh), 4.75rem); line-height: 1.04; letter-spacing: -.034em; font-weight: 600; text-wrap: balance; max-width: 21em; }
@@ -49,7 +69,7 @@
 /* the narrowest phones: at the full size the button stood 5px over the stage's lights */
 @media (max-width: 359px) { .hero__title { font-size: 1.9375rem; } .hero__words { top: 54px; gap: 16px; } .hero__act .btn { height: 46px; } }
 /* the mark stands on the plinth: 27% up the stage's own picture, which is 1100 tall for 2400 wide */
-.hero__mark { position: absolute; left: 50%; bottom: calc(var(--sink) + var(--land) * 1.04 * .4583 * .268); width: calc(var(--land) * .109); transform: translate3d(calc(-50% + var(--px, 0) * -10px), calc(var(--py, 0px) * .28), 0); }
+.hero__mark { position: absolute; left: 50%; bottom: calc(var(--sink) + var(--land) * 1.04 * .4583 * .268); width: calc(var(--land) * .109); --deep: .28; transform: translateX(-50%); }
 .hero__mark .logo { display: block; width: 100%; height: auto; overflow: visible; }
 /* HOW THE MARK MOVES (2026-12-27, Jayden: "update the di logo movement to be more like clean and optimized to the new
    style"). It arrives once, as the curtain opens: the ring of people comes round into place and "di" settles inside it.

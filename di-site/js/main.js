@@ -50,12 +50,15 @@
      focus brings it back so it can never be reached while it is off screen. ---- */
   const nav = $('#nav');
   if (nav) {
-    let last = scrollY, queued = false; const skies = $$('[data-scene]');
+    // where the painted skies are, measured when the page changes size and not on every frame of a scroll: asking a page for
+    // its boxes while it is being moved makes it lay itself out again there and then (2026-12-27)
+    let last = scrollY, queued = false, spans = []; const skies = $$('[data-scene]');
+    const measure = () => { const y0 = scrollY; spans = skies.map((el) => { const r = el.getBoundingClientRect(); return [r.top + y0, r.bottom + y0]; }); upd(); };
     const upd = () => {
       queued = false;
       const y = Math.max(0, scrollY), d = y - last;
       // over a painted sky the header is white type in the sky; anywhere else it is the white bar
-      nav.classList.toggle('on-paint', skies.some((el) => { const r = el.getBoundingClientRect(); return r.top <= 8 && r.bottom >= 72; }));
+      nav.classList.toggle('on-paint', spans.some(([a, b]) => a - y <= 8 && b - y >= 72));
       if (y < 120) { nav.classList.remove('is-hidden'); last = y; return; }
       if (Math.abs(d) < 6) return;              // under the threshold, keep `last` so a slow scroll still accumulates
       nav.classList.toggle('is-hidden', d > 0);
@@ -63,7 +66,7 @@
     };
     addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(upd); } }, { passive: true });
     nav.addEventListener('focusin', () => nav.classList.remove('is-hidden'));
-    upd();
+    measure(); addEventListener('resize', measure); if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
   }
 
   /* ---- The header shows where you are (2026-10-14) ----

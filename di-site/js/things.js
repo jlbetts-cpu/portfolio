@@ -5,11 +5,26 @@
    over them after"). It is the landscapes' own hand (tools/paint/hand.py), on the card: a few thousand touches of the same
    brush, broad ones first, each the colour of what is under it, lying the way the form runs, stopping at an edge. Each touch
    belongs to a spot on the thing's skin, so the paint turns with it and never swims.
-   One drawing surface is shared by all of them, and nothing is drawn while nothing moves.
-   Without WebGL2, or with reduced motion, the still picture that is already there is what is seen. */
+   NOTHING IS DRAWN UNTIL YOU REACH FOR IT (2026-12-27, Jayden: "fix the lags please and loading to be more optimized"). Each
+   thing used to turn a little as the page went by, and one trip down the page repainted them with 22.8 million touches of the
+   brush. The still under each canvas is the same drawing at rest, so now that is what stands there while the page moves. A
+   thing is made ready only once the page has come to rest with it on the screen: fetched, unpacked and given its touches in
+   a worker, handed to the graphics card in the quiet, and first drawn for a pointer or a finger. It is let go when it leaves.
+   One drawing surface is shared by all of them. Without WebGL2, or with reduced motion, the still is what is seen. */
 (() => {
   'use strict';
   const still = matchMedia('(prefers-reduced-motion: reduce)'); const root = document.documentElement;
+  /* THE QUIET. Work that would cost a frame (a file unpacked, a picture handed to the graphics card, a shader made) waits here
+     until the page has loaded, the curtain is up and nothing has scrolled for a fifth of a second, and then goes one piece at a
+     time. js/breeze.js waits in the same line, so two pieces never land on one frame. */
+  const REST = 200, line = [], settled = new Set(); let moved = -1e4, busy = false, timer = 0;
+  const calm = () => document.readyState === 'complete' && !root.classList.contains('curtaining') && performance.now() - moved > REST;
+  const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 600 }) : (f) => setTimeout(f, 30);
+  const next = () => { if (busy || !line.length) return; if (!calm()) { if (!timer) timer = setTimeout(() => { timer = 0; next(); }, 120); return; } busy = true; idle(async () => { const job = calm() && line.shift(); if (job) try { await job(); } catch {} busy = false; next(); }); };
+  const quiet = (job) => { line.push(job); next(); };
+  let resting = 0; const watch = () => { const left = REST - (performance.now() - moved); if (left > 0) { resting = setTimeout(watch, left + 8); return; } resting = 0; settled.forEach((f) => f()); };
+  addEventListener('scroll', () => { moved = performance.now(); if (!resting) resting = setTimeout(watch, REST + 8); }, { passive: true });
+  const moving = () => performance.now() - moved < REST;
   const VS = `#version 300 es
 precision highp float; precision highp int;
 layout(location=0) in vec3 aPos; layout(location=1) in uvec2 aTag; layout(location=2) in vec2 aNor; layout(location=3) in vec2 aUV;
@@ -86,19 +101,29 @@ void main(){ vec4 a=textureLod(uPic,vS,0.); if(uLast<.5){ vec4 b=textureLod(uPic
   const nrm = (v) => { const l = Math.hypot(...v); return v.map((q) => q / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   function camera(c) { const f = nrm(c.to.map((v, i) => v - c.at[i])), s = nrm(cross(f, [0, 0, 1])), u = cross(s, f), e = c.at, x = 1 / Math.tan(c.fov * Math.PI / 360), y = x * c.w / c.h, n = .5, r = 60; const V = new Float32Array([s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -dot(s, e), -dot(u, e), dot(f, e), 1]), P = new Float32Array([x, 0, 0, 0, 0, y, 0, 0, 0, 0, (r + n) / (n - r), -1, 0, 0, 2 * r * n / (n - r), 0]); return mul(P, V); }
 
-  let gl = null, glc = null, U = null, dead = false, oil = null; const rooms = new Map();
+  let gl = null, glc = null, U = null, dead = false, oil = null, begun = null; const rooms = new Map();
+  // The shaders are asked for all at once and looked at only when the browser says they are done: asking sooner stops the page until they are.
   function program(vs, fs, names) {
-    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = { p }; for (const k of names) u[k] = gl.getUniformLocation(p, k); return u;
+    const p = gl.createProgram(), sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); gl.attachShader(p, o); }; sh(gl.VERTEX_SHADER, vs); sh(gl.FRAGMENT_SHADER, fs); gl.linkProgram(p);
+    return async () => { const x = gl.getExtension('KHR_parallel_shader_compile'); if (x) for (let i = 0; i < 400 && !gl.getProgramParameter(p, x.COMPLETION_STATUS_KHR); i++) await new Promise((r) => setTimeout(r, 12)); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = { p }; for (const k of names) u[k] = gl.getUniformLocation(p, k); return u; };
   }
-  function begin() {
-    if (gl || dead) return gl; glc = document.createElement('canvas'); gl = glc.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' }); if (!gl) { dead = true; return null; }
-    try { U = program(VS, FS, ['uLo', 'uSize', 'uPart', 'uVP', 'uObj', 'uWalk', 'uWalker', 'uSkin', 'uEye', 'uGround', 'uSky', 'uGlow', 'uAlpha']); } catch (e) { dead = true; gl = null; return null; }
-    try { oil = { b: program(BVS, BFS, ['uLo', 'uSize', 'uPart', 'uVP', 'uObj', 'uEye', 'uPic', 'uDeep', 'uBrush', 'uRes', 'uTouch', 'uLod', 'uLim', 'uKeep', 'uVary']), q: program(QVS, QFS, ['uPic', 'uLod', 'uLast']), bare: gl.createVertexArray() }; } catch (e) { console.warn(e); oil = null; }
+  const begin = () => begun || (begun = (async () => {
+    glc = document.createElement('canvas'); gl = glc.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' }); if (!gl) { dead = true; return false; }
     glc.addEventListener('webglcontextlost', () => { dead = true; gl = null; all.forEach((t) => t.fall()); });
-    gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); return gl;
+    const el = document.querySelector('[data-brush]'), im = el ? picture(el.dataset.brush) : null, a = program(VS, FS, ['uLo', 'uSize', 'uPart', 'uVP', 'uObj', 'uWalk', 'uWalker', 'uSkin', 'uEye', 'uGround', 'uSky', 'uGlow', 'uAlpha']);
+    const b = program(BVS, BFS, ['uLo', 'uSize', 'uPart', 'uVP', 'uObj', 'uEye', 'uPic', 'uDeep', 'uBrush', 'uRes', 'uTouch', 'uLod', 'uLim', 'uKeep', 'uVary']), q = program(QVS, QFS, ['uPic', 'uLod', 'uLast']);
+    try { U = await a(); } catch (e) { dead = true; gl = null; return false; }
+    try { oil = { b: await b(), q: await q(), bare: gl.createVertexArray(), brush: im ? texture(await im) : null }; } catch (e) { console.warn(e); oil = null; }
+    gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); return true;
+  })());
+  // a picture, decoded away from the page where the browser can, so handing it to the card is only a copy
+  async function picture(url) {
+    if (window.createImageBitmap) try { const b = await (await fetch(url)).blob(); return await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch {}
+    const im = new Image(); im.src = url; await im.decode(); return im;
   }
-  let brush_ = null; const brush = () => brush_ || (brush_ = (async () => { const el = document.querySelector('[data-brush]'); if (!oil || !el) return false; const im = new Image(); im.src = el.dataset.brush; await im.decode(); if (!gl) return false; oil.brush = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, oil.brush); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return true; })().catch(() => { oil = null; return false; }));
+  function texture(im) {
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); if (im.close) im.close(); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
+  }
   // Where a thing is drawn before it is painted: smooth edges, its picture and how far off each point of it is. One for each size on the page, the last four kept.
   function room(W, H) {
     const key = W + 'x' + H; let r = rooms.get(key); if (r) { rooms.delete(key); rooms.set(key, r); return r; } if (rooms.size > 3) { const [k, o] = rooms.entries().next().value; rooms.delete(k); gl.deleteFramebuffer(o.ms); gl.deleteFramebuffer(o.fb); gl.deleteTexture(o.pic); gl.deleteTexture(o.deep); gl.deleteRenderbuffer(o.c); gl.deleteRenderbuffer(o.d); }
@@ -129,44 +154,62 @@ void main(){ vec4 a=textureLod(uPic,vS,0.); if(uLast<.5){ vec4 b=textureLod(uPic
   ACTS.circle = ACTS.pull = ACTS.scene = ACTS.dance = ACTS.cast = ACTS.cut;
   // how fine the brush is, for a thing with small parts on a wide card
   const FINE = { trifecta: .62, stars: .5, ghost: .8, slips: .85, trunk: .8, education: .8 };
-  const all = new Set(); let frame = 0;
-  // A model comes packed (tools/models/squeeze.py): gzipped, each point as its step from the last. This lays it out again the way the
-  // graphics card reads it, sixteen bytes a point and then the triangles. A browser that cannot unzip keeps the still picture.
-  async function unpack(zip) {
+  const all = new Set(), KEEP = 3; let frame = 0, fineness = 2, share = 1;
+  // MADE READY, away from the page. A model comes packed (tools/models/squeeze.py): gzipped, each point as its step from the last.
+  // This lays it out again the way the graphics card reads it, sixteen bytes a point and then the triangles, and throws the brush's
+  // touches over its skin so that every bit of it gets its share, then stirred so no side is painted last. It uses nothing from
+  // outside itself: its own words are what the worker is given. A browser that cannot unzip keeps the still picture.
+  async function ready(zip, hand, fine) {
     const b = new Uint8Array(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), jl = new DataView(b.buffer).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + jl))), n = h.n, m = h.all;
-    const out = new ArrayBuffer(n * 16 + m * 2), V = new Uint16Array(out, 0, n * 8), B = new Uint8Array(out), F = new Uint16Array(out, n * 16); let o = 8 + jl;
-    for (const [k, s] of [[0, 2], [1, 2], [2, 2], [4, 6], [5, 6], [6, 3], [7, 3]]) { for (let i = 0, v = 0; i < n; i++) { const z = b[o + i] | b[o + n + i] << 8; v += z >> 1 ^ -(z & 1); V[i * 8 + k] = v << s; } o += 2 * n; }
+    const buf = new ArrayBuffer(n * 16 + m * 2), P = new Uint16Array(buf, 0, n * 8), N = new Int16Array(buf, 0, n * 8), B = new Uint8Array(buf), F = new Uint16Array(buf, n * 16); let o = 8 + jl;
+    for (const [k, s] of [[0, 2], [1, 2], [2, 2], [4, 6], [5, 6], [6, 3], [7, 3]]) { for (let i = 0, v = 0; i < n; i++) { const z = b[o + i] | b[o + n + i] << 8; v += z >> 1 ^ -(z & 1); P[i * 8 + k] = v << s; } o += 2 * n; }
     for (const k of [6, 7]) { for (let i = 0, v = 0; i < n; i++) B[i * 16 + k] = v += b[o + i]; o += n; }
-    for (let i = 0, top = 0; i < m; i++) { const c = b[o + i] | b[o + m + i] << 8; F[i] = top - c; if (!c) top++; } return { buf: out, h };
+    for (let i = 0, top = 0; i < m; i++) { const c = b[o + i] | b[o + m + i] << 8; F[i] = top - c; if (!c) top++; }
+    if (!hand) return { buf, h, touches: [] };
+    const f = h.solid / 3, S = [0, 1, 2].map((i) => (h.hi[i] - h.lo[i]) / 65535), sum = new Float64Array(f + 1);
+    for (let i = 0; i < f; i++) { const a = F[i * 3] * 8, c = F[i * 3 + 1] * 8, d = F[i * 3 + 2] * 8, ax = (P[c] - P[a]) * S[0], ay = (P[c + 1] - P[a + 1]) * S[1], az = (P[c + 2] - P[a + 2]) * S[2], bx = (P[d] - P[a]) * S[0], by = (P[d + 1] - P[a + 1]) * S[1], bz = (P[d + 2] - P[a + 2]) * S[2], x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; sum[i + 1] = sum[i] + Math.sqrt(x * x + y * y + z * z) / 2; }
+    const k = h.cam, far = Math.hypot(k.at[0] - k.to[0], k.at[1] - k.to[1], k.at[2] - k.to[2]), one = 1024 / (2 * far * Math.tan(k.fov * Math.PI / 360) * Math.min(1, k.h / k.w * .75)), whole = sum[f]; let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const touches = hand.map(([L, W, deep]) => {
+      const m = Math.min(14000, Math.round(deep * whole * one * one / (L * W * fine * fine))), out = new ArrayBuffer(m * 16), op = new Uint16Array(out), on = new Int16Array(out), ob = new Uint8Array(out), order = new Uint32Array(m); for (let i = 0; i < m; i++) order[i] = i; for (let i = m - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), q = order[i]; order[i] = order[j]; order[j] = q; }
+      for (let i = 0, t = 0; i < m; i++) { const to = (i + r()) / m * whole; while (t < f - 1 && sum[t + 1] < to) t++; const v0 = F[t * 3], v1 = F[t * 3 + 1], v2 = F[t * 3 + 2], e = Math.sqrt(r()), g = r(), w0 = 1 - e, w1 = e * (1 - g), w2 = e * g, d = order[i] * 8; for (let q = 0; q < 3; q++) op[d + q] = P[v0 * 8 + q] * w0 + P[v1 * 8 + q] * w1 + P[v2 * 8 + q] * w2; ob[d * 2 + 6] = B[v0 * 16 + 6]; ob[d * 2 + 7] = B[v0 * 16 + 7]; const a = w0 > w1 && w0 > w2 ? v0 : w1 > w2 ? v1 : v2; on[d + 4] = N[a * 8 + 4]; on[d + 5] = N[a * 8 + 5]; for (let q = 12; q < 16; q++) ob[d * 2 + q] = r() * 255; }
+      return { m, buf: out };
+    });
+    return { buf, h, touches };
+  }
+  let hired; const asked = new Map(); let ticket = 0;
+  function away(zip, hand, fine) {
+    if (hired === undefined) try {
+      hired = new Worker(URL.createObjectURL(new Blob([`const ready=${ready};onmessage=async({data:[id,z,h,f]})=>{try{const o=await ready(z,h,f);postMessage([id,o],[o.buf,...o.touches.map((t)=>t.buf)])}catch(e){postMessage([id,null])}}`], { type: 'text/javascript' })));
+      hired.onmessage = ({ data: [id, o] }) => { const q = asked.get(id); asked.delete(id); if (o) q.ok(o); else q.no(new Error('no thing')); };
+      hired.onerror = () => { hired = null; asked.forEach((q) => ready(q.zip, q.hand, q.fine).then(q.ok, q.no)); asked.clear(); };
+    } catch { hired = null; }
+    return hired ? new Promise((ok, no) => { const id = ++ticket; asked.set(id, { ok, no, zip, hand, fine }); hired.postMessage([id, zip, hand, fine]); }) : ready(zip, hand, fine);
   }
   class Thing {
-    constructor(el) { this.el = el; this.c = el.querySelector('canvas'); this.x2 = this.c.getContext('2d'); this.name = el.dataset.thing; this.photo = 'cutout' in el.dataset; this.act = ACTS[this.name]; this.host = el.closest('[data-thing-host]') || el; this.x = this.y = this.tx = this.ty = 0; this.yaw = this.pitch = this.vy = this.vp = 0; this.h = this.vh = 0; this.over = false; this.t = 99; this.n = 0; this.p = 0; this.near_ = false; this.live = false; this.roll = 0; this.ang = 0; all.add(this); }
-    async load() {
-      if (this.asked) return this.asked; return (this.asked = (async () => {
-        if (!begin()) return false; const img = new Image(); img.decoding = 'async'; img.src = this.el.dataset.skin; const [{ buf, h }] = await Promise.all([fetch(this.el.dataset.mesh).then((r) => { if (!r.ok) throw new Error('no thing'); return r.arrayBuffer(); }).then(unpack), img.decode(), brush()]); if (!gl) return false;
-        this.d = h; this.ib = gl.UNSIGNED_SHORT; this.ibn = 2; const o = 0;
-        this.va = gl.createVertexArray(); gl.bindVertexArray(this.va); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(buf, o, h.n * 16), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(buf, o + h.n * 16), gl.STATIC_DRAW);
-        for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i); gl.vertexAttribPointer(0, 3, gl.UNSIGNED_SHORT, true, 16, 0); gl.vertexAttribIPointer(1, 2, gl.UNSIGNED_BYTE, 16, 6); gl.vertexAttribPointer(2, 2, gl.SHORT, true, 16, 8); gl.vertexAttribPointer(3, 2, gl.UNSIGNED_SHORT, true, 16, 12); gl.bindVertexArray(null);
-        this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
-        if (oil && !this.photo) this.touches(buf, o, h); this.of = {}; h.parts.forEach((q, i) => { if (!(q.n in this.of)) this.of[q.n] = i; }); this.M = h.parts.map(I); this.vp_ = camera(h.cam); this.ground = hex(this.el.dataset.ground || '#7fae6a'); this.sky = hex(this.el.dataset.sky || '#cfe2f6'); this.live = true; this.draw(); this.el.classList.add('is-live'); return true;
+    constructor(el) { this.el = el; this.c = el.querySelector('canvas'); this.x2 = this.c.getContext('2d'); this.name = el.dataset.thing; this.photo = 'cutout' in el.dataset; this.act = ACTS[this.name]; this.host = el.closest('[data-thing-host]') || el; this.x = this.y = this.tx = this.ty = 0; this.yaw = this.pitch = this.vy = this.vp = 0; this.h = this.vh = 0; this.over = false; this.t = 99; this.n = 0; this.p = 0; this.on_ = false; this.live = false; this.ang = 0; all.add(this); }
+    // fetched and unpacked at once if somebody has reached for it (now), and otherwise a piece at a time in the quiet
+    load(now) {
+      if (now) this.now = true; if (this.asked) return this.asked; const turn = (f) => this.now ? f() : new Promise((ok, no) => quiet(() => { try { ok(f()); } catch (e) { no(e); } }));
+      return (this.asked = (async () => {
+        if (!await begin() || !gl) return false; const [made, skin] = await Promise.all([fetch(this.el.dataset.mesh).then((r) => { if (!r.ok) throw new Error('no thing'); return r.arrayBuffer(); }).then((z) => away(z, oil && !this.photo ? HAND.map((q) => q.slice(0, 3)) : null, FINE[this.name] || 1)), picture(this.el.dataset.skin)]);
+        await turn(() => { if (!gl) return; const { buf, h } = made; this.d = h; this.ib = gl.UNSIGNED_SHORT; this.ibn = 2; this.kept = []; const keep = (o) => { this.kept.push(o); return o; };
+          this.va = gl.createVertexArray(); gl.bindVertexArray(this.va); gl.bindBuffer(gl.ARRAY_BUFFER, keep(gl.createBuffer())); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(buf, 0, h.n * 16), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, keep(gl.createBuffer())); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(buf, h.n * 16), gl.STATIC_DRAW);
+          for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i); gl.vertexAttribPointer(0, 3, gl.UNSIGNED_SHORT, true, 16, 0); gl.vertexAttribIPointer(1, 2, gl.UNSIGNED_BYTE, 16, 6); gl.vertexAttribPointer(2, 2, gl.SHORT, true, 16, 8); gl.vertexAttribPointer(3, 2, gl.UNSIGNED_SHORT, true, 16, 12); gl.bindVertexArray(null);
+          this.brushes = made.touches.map(({ m, buf }) => { const va = gl.createVertexArray(); gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, keep(gl.createBuffer())); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); } gl.vertexAttribPointer(0, 3, gl.UNSIGNED_SHORT, true, 16, 0); gl.vertexAttribIPointer(1, 2, gl.UNSIGNED_BYTE, 16, 6); gl.vertexAttribPointer(2, 2, gl.SHORT, true, 16, 8); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, 16, 12); gl.bindVertexArray(null); return { va, m }; }); });
+        await turn(() => { if (!gl) return; this.tex = texture(skin); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); });
+        const h = this.d; this.of = {}; h.parts.forEach((q, i) => { if (!(q.n in this.of)) this.of[q.n] = i; }); this.M = h.parts.map(I); this.vp_ = camera(h.cam); this.ground = hex(this.el.dataset.ground || '#7fae6a'); this.sky = hex(this.el.dataset.sky || '#cfe2f6');
+        // drawn once behind the still, so the first touch of a hand finds it warm
+        await turn(() => { this.live = !!gl; if (this.on_ || this.now) this.draw(); }); return this.live;
       })().catch(() => false)); }
-    // The brush's touches, thrown over the skin so that every bit of it gets its share, then stirred so no side is painted last.
-    touches(buf, o, h) {
-      const n = h.solid / 3, P = new Uint16Array(buf, o, h.n * 8), N = new Int16Array(buf, o, h.n * 8), B = new Uint8Array(buf, o, h.n * 16), F = this.ibn === 4 ? new Uint32Array(buf, o + h.n * 16, h.solid) : new Uint16Array(buf, o + h.n * 16, h.solid), S = [0, 1, 2].map((i) => (h.hi[i] - h.lo[i]) / 65535), sum = new Float64Array(n + 1);
-      for (let i = 0; i < n; i++) { const a = F[i * 3] * 8, b = F[i * 3 + 1] * 8, c = F[i * 3 + 2] * 8, q = (j, k) => (P[j + k] - P[a + k]) * S[k], x = q(b, 1) * q(c, 2) - q(b, 2) * q(c, 1), y = q(b, 2) * q(c, 0) - q(b, 0) * q(c, 2), z = q(b, 0) * q(c, 1) - q(b, 1) * q(c, 0); sum[i + 1] = sum[i] + Math.sqrt(x * x + y * y + z * z) / 2; }
-      const k = h.cam, far = Math.hypot(k.at[0] - k.to[0], k.at[1] - k.to[1], k.at[2] - k.to[2]), wide = 2 * far * Math.tan(k.fov * Math.PI / 360) * Math.min(1, k.h / k.w * .75), one = 1024 / wide * 1, fine = FINE[this.name] || 1; let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      this.brushes = HAND.map(([L, W, deep]) => {
-        const m = Math.min(14000, Math.round(deep * sum[n] * one * one / (L * W * fine * fine))), out = new ArrayBuffer(m * 16), op = new Uint16Array(out), on = new Int16Array(out), ob = new Uint8Array(out), order = Array.from({ length: m }, (_, i) => i); for (let i = m - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-        for (let i = 0, t = 0; i < m; i++) { const to = (i + r()) / m * sum[n]; while (t < n - 1 && sum[t + 1] < to) t++; const v = [0, 1, 2].map((q) => F[t * 3 + q]), e = Math.sqrt(r()), f = r(), w = [1 - e, e * (1 - f), e * f], d = order[i]; for (let q = 0; q < 3; q++) op[d * 8 + q] = P[v[0] * 8 + q] * w[0] + P[v[1] * 8 + q] * w[1] + P[v[2] * 8 + q] * w[2]; ob[d * 16 + 6] = B[v[0] * 16 + 6]; ob[d * 16 + 7] = B[v[0] * 16 + 7]; const g = w[0] > w[1] && w[0] > w[2] ? v[0] : w[1] > w[2] ? v[1] : v[2]; on[d * 8 + 4] = N[g * 8 + 4]; on[d * 8 + 5] = N[g * 8 + 5]; for (let q = 12; q < 16; q++) ob[d * 16 + q] = r() * 255; }
-        const va = gl.createVertexArray(); gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, out, gl.STATIC_DRAW); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); } gl.vertexAttribPointer(0, 3, gl.UNSIGNED_SHORT, true, 16, 0); gl.vertexAttribIPointer(1, 2, gl.UNSIGNED_BYTE, 16, 6); gl.vertexAttribPointer(2, 2, gl.SHORT, true, 16, 8); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, 16, 12); gl.bindVertexArray(null); return { va, m };
-      });
-    }
+    // off the screen it gives its canvas back, and the card its models but for the last few
+    rest() { this.awake = this.over = false; this.el.classList.remove('is-live'); this.c.width = this.c.height = 0; if (!this.live) return; all.delete(this); all.add(this); const held = [...all].filter((t) => t.live && !t.on_); held.slice(0, Math.max(0, held.length - KEEP)).forEach((t) => t.drop()); }
+    drop() { if (gl && this.live) { this.kept.forEach((o) => gl.deleteBuffer(o)); this.brushes.forEach((q) => gl.deleteVertexArray(q.va)); gl.deleteVertexArray(this.va); gl.deleteTexture(this.tex); } this.live = this.now = false; this.asked = null; this.el.classList.remove('is-live'); }
     paint(rm, W, H, m, obj) {
       const h = this.d, k = h.cam, P = Math.min(W, H * .75) / 1024 * (FINE[this.name] || 1), q = oil.q, b = oil.b, lod = (px) => Math.max(0, Math.log2(px * P * .55)); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rm.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, rm.fb); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.disable(gl.DEPTH_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rm.deep); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, oil.brush); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rm.pic); gl.generateMipmap(gl.TEXTURE_2D);
       gl.useProgram(q.p); gl.bindVertexArray(oil.bare); gl.uniform1i(q.uPic, 0); gl.uniform1f(q.uLod, this.photo ? 0 : lod(5)); gl.uniform1f(q.uLast, 0); gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); if (this.photo) { gl.bindVertexArray(null); gl.enable(gl.DEPTH_TEST); return; } gl.enable(gl.BLEND);      // nobody's face is painted over
       gl.useProgram(b.p); gl.uniform1i(b.uPic, 0); gl.uniform1i(b.uDeep, 1); gl.uniform1i(b.uBrush, 2); gl.uniform3fv(b.uLo, h.lo); gl.uniform3f(b.uSize, h.hi[0] - h.lo[0], h.hi[1] - h.lo[1], h.hi[2] - h.lo[2]); gl.uniformMatrix4fv(b.uPart, false, m); gl.uniformMatrix4fv(b.uVP, false, this.vp_); gl.uniformMatrix4fv(b.uObj, false, obj); gl.uniform3fv(b.uEye, k.at); gl.uniform2f(b.uRes, W, H);
-      HAND.forEach(([L, B, , lim, keep], i) => { const t = this.brushes[i]; gl.uniform2f(b.uTouch, L * P, B * P); gl.uniform1f(b.uLod, lod(B)); gl.uniform1f(b.uLim, lim); gl.uniform1f(b.uKeep, keep); gl.uniform1f(b.uVary, [.8, 1, .8][i]); gl.bindVertexArray(t.va); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, t.m); });
+      HAND.forEach(([L, B, , lim, keep], i) => { const t = this.brushes[i]; gl.uniform2f(b.uTouch, L * P, B * P); gl.uniform1f(b.uLod, lod(B)); gl.uniform1f(b.uLim, lim); gl.uniform1f(b.uKeep, keep); gl.uniform1f(b.uVary, [.8, 1, .8][i]); gl.bindVertexArray(t.va); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round(t.m * share)); });
       gl.useProgram(q.p); gl.bindVertexArray(oil.bare); gl.uniform1f(q.uLod, lod(5)); gl.uniform1f(q.uLast, .55); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.enable(gl.DEPTH_TEST);
     }
     fall() { this.live = false; this.el.classList.remove('is-live'); }
@@ -177,13 +220,13 @@ void main(){ vec4 a=textureLod(uPic,vS,0.); if(uLast<.5){ vec4 b=textureLod(uPic
     near(k) { const q = this.spot(k), w = Math.atan2(this.x - q[0], this.y - q[1]); let d = w - this.ang; d -= Math.round(d / 6.2832) * 6.2832; this.ang += d * .14; return this.ang; }                        // the way from a part to the pointer, as a needle turns
     spot(k) { const p = this.pivot(k), m = this.vp_, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w, (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w]; }
     step(dt) {
-      this.x += (this.tx - this.x) * Math.min(1, dt * 9); this.y += (this.ty - this.y) * Math.min(1, dt * 9); this.t += dt; this.n += dt; const q = this.quiet || 1, goY = (this.over ? this.x * .34 * q : 0) + this.roll, goP = this.over ? -this.y * .13 * q : 0;
+      this.x += (this.tx - this.x) * Math.min(1, dt * 9); this.y += (this.ty - this.y) * Math.min(1, dt * 9); this.t += dt; this.n += dt; const q = this.quiet || 1, goY = this.over ? this.x * .34 * q : 0, goP = this.over ? -this.y * .13 * q : 0;
       this.vh += ((this.over ? 1 : 0) - this.h) * 130 * dt - this.vh * 17 * dt; this.h += this.vh * dt; this.vy += (goY - this.yaw) * 90 * dt - this.vy * 12 * dt; this.yaw += this.vy * dt; this.vp += (goP - this.pitch) * 90 * dt - this.vp * 12 * dt; this.pitch += this.vp * dt;
       // a thing whose move comes to an end (T.rests) comes to rest under a pointer that is not moving, and is drawn again when it does
       const on = this.over ? 1 : 0; return (on && !this.rests) || this.t < 2.6 || Math.abs(this.vy) + Math.abs(this.vp) + Math.abs(this.vh) + Math.abs(goY - this.yaw) + Math.abs(on - this.h) + (on ? Math.abs(this.tx - this.x) + Math.abs(this.ty - this.y) : 0) > .004;
     }
     draw() {
-      if (!this.live || !gl) return; const c = this.c, r = this.w || (this.w = c.clientWidth), dpr = Math.min(devicePixelRatio || 1, 2); let W = Math.round(r * dpr), H = Math.round(W * this.d.cam.h / this.d.cam.w); if (!W) return; if (H > 1500) { W = Math.round(W * 1500 / H); H = 1500; }
+      if (!this.live || !gl) return; const c = this.c, r = this.w || (this.w = c.clientWidth), dpr = Math.min(devicePixelRatio || 1, fineness); let W = Math.round(r * dpr), H = Math.round(W * this.d.cam.h / this.d.cam.w); if (!W) return; if (H > 1500) { W = Math.round(W * 1500 / H); H = 1500; }
       if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } if (glc.width < W || glc.height < H) { glc.width = Math.max(glc.width, W); glc.height = Math.max(glc.height, H); }
       this.shake = this.lift = this.glow = 0; this.walk = [0, 0, 0, 0]; if (this.act) this.act(this);
       const h = this.d, k = h.cam, obj = mul(at(0, 0, this.lift), about([0, 0, k.to[2] * .6], spin(this.yaw, 0, 0, 1), spin(this.pitch, 1, 0, 0), spin(this.shake, 0, 1, 0)));
@@ -196,19 +239,26 @@ void main(){ vec4 a=textureLod(uPic,vS,0.); if(uLast<.5){ vec4 b=textureLod(uPic
       if (this.glow > .02 && 'glow' in this.of) light(this.spot('glow'), .15 + .09 * this.glow, '255,214,130', Math.min(.72, this.glow * .42));
     }
   }
-  let last = 0; function tick(now) { frame = 0; const dt = Math.min(.25, (now - last) / 1000 || .016), n = Math.ceil(dt / .034); last = now; let more = false; all.forEach((t) => { if (!t.live || !t.near_ || !t.awake) return; for (let i = 0; i < n; i++) t.awake = t.step(dt / n); t.draw(); more = more || t.awake; }); if (more) wake(); }
-  function wake(t) { if (t) t.awake = true; if (!frame) { if (t) last = performance.now(); frame = requestAnimationFrame(tick); } }
+  // A machine that cannot keep up with the one thing in hand is given it a little less fine, twice at most, before it is given a slow one.
+  // And while the page moves it waits, wherever it has got to: a scroll has the machine to itself.
+  settled.add(() => { if ([...all].some((t) => t.awake && t.live && t.on_)) { last = performance.now(); wake(); } });
+  let last = 0, pace = 16, run = 0; function tick(now) { frame = 0; if (moving()) return; const gap = now - last, dt = Math.min(.25, gap / 1000 || .016), n = Math.ceil(dt / .034); last = now; let more = false; if (run++ > 2) pace += (Math.min(gap, 120) - pace) * .12; if (run > 16 && pace > 27 && fineness > 1.1) { fineness = fineness > 1.5 ? 1.5 : 1; share *= .8; run = 0; pace = 16; }
+    all.forEach((t) => { if (!t.live || !t.on_ || !t.awake) return; for (let i = 0; i < n; i++) t.awake = t.step(dt / n); t.draw(); t.el.classList.add('is-live'); more = more || t.awake; }); if (more) wake(); }
+  function wake(t) { if (t) t.awake = true; if (!frame) { if (t) { last = performance.now(); run = 0; } frame = requestAnimationFrame(tick); } }
 
+  const thrifty = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''));
   function hang(el) {
-    if (still.matches) return null; const t = new Thing(el), host = t.host;
+    if (still.matches) return null; const t = new Thing(el), host = t.host, hovers = matchMedia('(hover: hover)').matches;
     const place = (e) => { const r = t.c.getBoundingClientRect(); t.tx = clamp((e.clientX - r.left) / r.width * 2 - 1, -1.2, 1.2); t.ty = clamp(1 - (e.clientY - r.top) / r.height * 2, -1.2, 1.2); };
-    host.addEventListener('pointerenter', (e) => { if (e.pointerType === 'touch') return; place(e); if (!t.over && t.t > .7) t.t = 0; t.over = true; wake(t); }); host.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') { place(e); if (t.over) wake(t); } }, { passive: true }); host.addEventListener('pointerleave', () => { t.over = false; wake(t); });
-    host.addEventListener('click', (e) => { if (e.target.closest('a,button,input')) return; place(e); t.x = t.tx; t.y = t.ty; t.t = 0; t.over = true; wake(t); clearTimeout(t.off); if (!matchMedia('(hover: hover)').matches) t.off = setTimeout(() => { t.over = false; wake(t); }, 1600); });
-    new IntersectionObserver((es) => es.forEach((e) => { t.near_ = e.isIntersecting; if (e.isIntersecting) t.load().then(() => wake(t)); }), { rootMargin: '60% 0px' }).observe(el);
-    new ResizeObserver(() => { t.w = t.c.clientWidth; if (t.live) t.draw(); }).observe(t.c); return t;
+    // reached for. Its move begins when it is here to make it, which on a quiet page is at once
+    const reach = (fresh) => { t.over = true; t.on_ = true; if (t.live) { if (fresh) t.t = 0; wake(t); return; } t.load(true).then((ok) => { if (ok && t.over) { t.t = 0; wake(t); } }); };
+    // a card carried under a pointer by the scroll has not been reached for; if it is still there when the page stops, it has
+    let carried = null; const enter = (e) => { place(e); if (!t.over) reach(t.t > .7); };
+    settled.add(() => { if (carried && host.matches(':hover')) enter(carried); carried = null; });
+    host.addEventListener('pointerenter', (e) => { if (e.pointerType === 'touch') return; if (moving()) carried = e; else enter(e); }); host.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; if (t.over) { place(e); wake(t); } else if (!moving()) enter(e); }, { passive: true }); host.addEventListener('pointerleave', () => { carried = null; if (!t.over) return; t.over = false; wake(t); });
+    host.addEventListener('click', (e) => { if (e.target.closest('a,button,input')) return; place(e); t.x = t.tx; t.y = t.ty; reach(true); clearTimeout(t.off); if (!hovers) t.off = setTimeout(() => { t.over = false; wake(t); }, 1600); });
+    new IntersectionObserver((es) => { const e = es[es.length - 1]; t.on_ = e.isIntersecting; if (!e.isIntersecting) { t.rest(); return; } if (!thrifty && e.intersectionRatio > .3) quiet(() => { if (t.on_) t.load(); });/* not waited for: it stands in the same line */ }, { threshold: [0, .35] }).observe(el);
+    new ResizeObserver(() => { t.w = t.c.clientWidth; if (t.live && t.on_ && t.el.classList.contains('is-live')) t.draw(); }).observe(t.c); return t;
   }
-  // As a thing goes by it turns a little, the way it would if you were the one walking past.
-  let due = false; const pass = () => { due = false; if (root.classList.contains('motion-paused')) return; const vh = innerHeight; all.forEach((t) => { if (!t.near_ || !t.live || t.p_) return; const r = t.el.getBoundingClientRect(), k = clamp((r.top + r.height / 2 - vh / 2) / vh, -1, 1); const go = k * -.20 * (t.quiet || 1); if (Math.abs(go - t.roll) > .002) { t.roll = go; wake(t); } }); };
-  addEventListener('scroll', () => { if (!due) { due = true; requestAnimationFrame(pass); } }, { passive: true });
-  window.DIThings = { hang, wake, all };
+  window.DIThings = { hang, wake, all, quiet, calm, moving, settled };
 })();

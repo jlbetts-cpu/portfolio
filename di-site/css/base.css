@@ -42,13 +42,12 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 /* Layout */
 .container { max-width: var(--page-max); padding-inline: var(--gutter); margin-inline: auto; }
-/* APPLE'S BANDS (2026-10-13, "lowkey want it to look more apple", "Grey bands" from the rendered pass): every section is
-   a band edge to edge with its own air inside, and every other one is Apple's #F5F5F7. No gaps between them: the
-   change of ground is the break. On a grey band a field or a soft control takes the white, or it would vanish. It was
-   one white page with --section-y between sections, the ring 1.4 times that as the page's one break. */
+/* ONE GROUND (2026-12-27, Jayden, of the last tinted band: "the back should just be like the background not that purple color").
+   The page is white from end to end and the paintings are what break it. The ring of photographs had kept its violet when the other
+   bands went; it follows the white section before it, so it adds no air of its own above: 130px at 1440 over it and under it. */
 main > section + section, .close { margin-top: 0; }
 .tell, .section.ring, .voices-sec { padding-block: var(--section-y); }
-.band { background: var(--band); --bg-raised: var(--bg-overlay); }
+.tell + .section.ring { padding-top: 0; }
 /* the twelve-column grid every section lays out on */
 .grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--grid-gap); }
 @media (min-width: 768px) { .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); } }

@@ -51,7 +51,7 @@ const run = async (bug) => {
     const place = await pg.evaluate(() => {
       const secs = [...document.querySelectorAll('main > section, body > section, body > footer')];
       const i = secs.findIndex(s => s.id === 'china');
-      // since 2026-12-27 what tells one section from the next is a painting, not a band of tint (only the ring keeps its violet):
+      // since 2026-12-27 what tells one section from the next is a painting, not a band of tint (the ring kept its violet until later that day; ring.mjs holds it to the page's white):
       // the film's section is on the white page, and there is page, 80px of it or more, between one painted place and the next
       const at = [...document.querySelectorAll('main .scene')].map(s => s.getBoundingClientRect()).filter(r => r.width >= innerWidth - 1), white = (s) => /^rgba\(0, 0, 0, 0\)$|^rgb\(255, 255, 255\)$/.test(getComputedStyle(s).backgroundColor);
       const same = at.map((r, k) => k && r.top - at[k - 1].bottom < 80 ? Math.round(r.top - at[k - 1].bottom) : null).filter(v => v !== null).concat(white(secs[i]) ? [] : ['china is tinted']);

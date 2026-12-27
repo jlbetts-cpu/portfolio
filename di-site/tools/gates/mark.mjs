@@ -15,7 +15,7 @@ if (selfTest) await pg.addStyleTag({ content: '.hero__mark .logo__people{transfo
 const c = await pg.evaluate(() => { const r = document.querySelector('[data-mark]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
 await pg.waitForTimeout(1800); const seen = [];
 for (const [x, y] of [[1430, 200], [20, 700], [700, 90]]) { await pg.mouse.move(x, y, { steps: 5 }); await pg.waitForTimeout(250); seen.push(await turn(pg)); }
-const idle = await pg.evaluate(() => document.querySelector('[data-mark]').getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
+const idle = await pg.evaluate(() => document.querySelector('[data-mark]').getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && a.timeline === document.timeline).length);      // on the clock: the scroll's own timeline (the mark goes with its landscape, 2026-12-27) moves nothing while nobody scrolls, and `seen` above would show it if it did
 if (!selfTest) report('mark: stands still until it is pointed at', seen.every((a) => a === 0) && idle === 0, JSON.stringify({ seen, idle }));
 await pg.mouse.move(c[0], c[1], { steps: 4 }); const going = []; for (let i = 0; i < 6; i++) { await pg.waitForTimeout(150); going.push(await turn(pg)); } await pg.waitForTimeout(1300); const rest = await turn(pg);
 const answers = going.some((a) => Math.abs(a) > 20) && rest === 0; caught += !answers; report('mark: the people go once round, and stop where they were', answers, JSON.stringify({ going, rest }));

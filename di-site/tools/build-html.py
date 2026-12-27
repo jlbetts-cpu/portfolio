@@ -2,7 +2,7 @@
 import json, html, re, hashlib, math
 import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from scenes import scene, thing, view, deep, picture_of, u
+from scenes import scene, thing, view, deep, picture_of, u, kid
 root=str(pathlib.Path(__file__).resolve().parent.parent)   # was the cloud machine's /home/user/portfolio/di-site; it runs anywhere now
 man=json.load(open(f'{root}/images/manifest.json'))
 logo=open(f'{root}/assets/logo/inline-logo.html').read().strip()
@@ -15,6 +15,9 @@ whitemark_paths=''.join(re.findall(r'<path[^>]*/>',whitemark)).replace('fill="wh
 # for a year (the portfolio's vercel.json), and on 2026-10-13 eight rounds shipped under one date stamp: anybody who
 # loaded the first kept its stylesheets through the next seven. A hash changes exactly when the file does.
 def V(path): return hashlib.sha1(open(f'{root}/{path}','rb').read()).hexdigest()[:10]
+# the one picture a stylesheet names (the ring round the main action, tools/ring.mjs) is stamped here too, before the stylesheet's own stamp is taken
+import re as _re; _c=f'{root}/css/components.css'; _t=open(_c).read(); _n=_re.sub(r'assets/ring\.webp(\?v=\w+)?',"assets/ring.webp?v="+V('assets/ring.webp'),_t)
+if _n!=_t: open(_c,'w').write(_n)
 
 ALT={
  'bow-ties-wall':'Three performers in white shirts and bow ties strike a pose against a brick wall',
@@ -243,11 +246,13 @@ china=(f'<section class="tell watch" id="china" aria-labelledby="chinaTitle">'
        f'<p class="tell__p">{FILM_TITLE}</p><div class="tell__place" aria-hidden="true">{view("river", "(max-width: 899px) 180vw, 1000px")}</div></div></div></section>')
 LOREM="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
 quotes=[LOREM+" Ut enim ad minim veniam, quis nostrud.", "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore.", "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod."]
-# Three cards under the night sky the page ends in, each with five stars hung over it on their cords, the way a stage is hung
-# (2026-12-27: "a stylized testimonial section with the stars"). They are scenery, not a rating, until there are real words
-# here: every card is still marked as a placeholder.
+# Three cards under the night sky the page ends in. The one in the middle has five stars hung over it on their cords, the way a stage is
+# hung; the two beside it are the sky and the words (2026-12-27: "a stylized testimonial section with the stars", then "i think only the
+# middle testimonial should have stars"). They are scenery, not a rating, until there are real words here: every card is still marked as
+# a placeholder.
 night=picture_of('night-sky','(max-width: 1023px) 160vw, 1100px')
-pile=''.join(f'<li class="voice on-sky reveal" data-placeholder="true" data-thing-host><div class="voice__sky" aria-hidden="true">{night}</div><div class="voice__stars">{thing("stars", third)}</div><p class="voice__quote">{q}</p><div class="voice__who"><div class="voice__name">First Last</div><div class="voice__role">Role, Organization</div></div></li>' for q in quotes)
+stars=f'<div class="voice__stars">{thing("stars", third)}</div>'
+pile=''.join(f'<li class="voice{" voice--stars" if i == 1 else ""} on-sky reveal" data-placeholder="true"{" data-thing-host" if i == 1 else ""}><div class="voice__sky" aria-hidden="true">{night}</div>{stars if i == 1 else ""}<p class="voice__quote">{q}</p><div class="voice__who"><div class="voice__name">First Last</div><div class="voice__role">Role, Organization</div></div></li>' for i, q in enumerate(quotes))
 
 form=lambda idp: (f'<form data-newsletter action="[NEWSLETTER_ACTION_URL]" method="post" novalidate><div class="field"><label class="sr-only" for="{idp}-email">Email</label>'
                   f'<input class="input" id="{idp}-email" type="email" name="email" placeholder="Email" autocomplete="email" required>'
@@ -286,6 +291,7 @@ page=f'''<!DOCTYPE html>
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v={V('assets/apple-touch-icon.png')}">
 <link rel="manifest" href="site.webmanifest?v={V('site.webmanifest')}">
 <link rel="preload" href="fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{u('assets/place/curtain.webp')}" as="image" media="(prefers-reduced-motion: no-preference)">
 <link rel="stylesheet" href="css/tokens.css?v={V('css/tokens.css')}">
 <link rel="stylesheet" href="css/base.css?v={V('css/base.css')}">
 <link rel="stylesheet" href="css/components.css?v={V('css/components.css')}">
@@ -319,7 +325,7 @@ page=f'''<!DOCTYPE html>
        easier to keep than it was: one line, one action, and the logo where the actors stand. The logo is the one thing
        on the stage that is not painted ("i don't think the logo should be painted"): the clean mark, as drawn. -->
   <section class="hero" id="top" aria-labelledby="heroTitle">
-    {scene("morning", ("sky","cloud","far","stage","front"), lazy=False)}
+    {scene("morning", ("sky","cloud","far","stage","front"), lazy=False, inner=dict(stage=kid("leap","8vw")+kid("run","13vw"), front=kid("ties","(max-width: 480px) 170px, (max-width: 1023px) 240px, 20vw")+kid("fist","(max-width: 480px) 110px, (max-width: 1023px) 170px, 13vw")))}
     <div class="hero__mark" data-mark>{heromark}</div>
     <div class="hero__words container">
       <h1 class="hero__title" id="heroTitle">New tools for cognitive development <span class="hero__title__line">&amp;&nbsp;emotional understanding</span></h1>
@@ -334,7 +340,7 @@ page=f'''<!DOCTYPE html>
 {founder}
 
 
-  <section class="section ring band" id="quote" aria-label="Quote">
+  <section class="section ring" id="quote" aria-label="Quote">
     <div class="container">
       <div class="ring__stage reveal--parts">
         <div class="ring__orbit">{ring}</div>

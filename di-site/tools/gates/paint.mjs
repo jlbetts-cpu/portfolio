@@ -3,6 +3,7 @@
 //   1. CONTRAST, FROM THE PIXELS. Each line of words is taken away and the picture behind it is read. The lightest 2% of it is
 //      what the words are held to: 4.5 to 1, or 3 to 1 from 24px (19px at 600). An average would pass a word crossing a cloud.
 //   2. AIR. Between the last line of a card's words and the top of the thing under them there are at least 24px.
+//      And the class in the grass keeps 24px off the hero's words and button and 12px off the mark (2026-12-27).
 //   3. NO WORDS IN THE PICTURES. The models are built without lettering: no part of one is made with a text object.
 // --self-test: a card's words are moved onto its thing, and another's onto a cloud, and both have to be caught.
 import fs from 'node:fs'; import { browser, open, report, PAINT } from './_lib.mjs';
@@ -31,6 +32,8 @@ for (const [w, h] of sizes) {
     return lines.map((q) => { const W = Math.max(1, Math.round(q.w)), H = Math.max(1, Math.round(q.h)); c.canvas.width = W; c.canvas.height = H; c.drawImage(im, -Math.round(q.x), -Math.round(q.y)); const d = c.getImageData(0, 0, W, H).data, v = []; for (let i = 0; i < d.length; i += 4) v.push(L(d[i], d[i + 1], d[i + 2])); v.sort((a, b) => a - b); const at = v[Math.floor(v.length * .98)]; return { t: q.t, big: q.big, r: (L(...q.c) + .05) / (at + .05) }; }); }, [shot, lines]));
   // the hero's words over the stage: their box ends where the stage begins (scene.css), so what is left under the button is the air
   air.push(await pg.evaluate(() => { const b = document.querySelector('.hero__act').getBoundingClientRect(), w = document.querySelector('.hero__words').getBoundingClientRect(); return { n: 'the stage', gap: Math.round(w.bottom - b.bottom) }; }));
+  // the class round the stage: a picture's box without the tenth of loose grass at either side. Off the mark by 12px, so 12 is added to be held to the same 24
+  air.push(...await pg.evaluate(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(), off = (a, r) => Math.round(Math.max(a.left - r.right, r.left - a.right, a.top - r.bottom, r.top - a.bottom)); return [...document.querySelectorAll('.kid')].filter((e) => e.offsetParent).flatMap((e) => { const q = e.getBoundingClientRect(), i = /ties|fist/.test(e.className) ? q.width * .083 : 0, r = { left: q.left + i, right: q.right - i, top: q.top, bottom: q.bottom }; return [{ n: e.className + ' and the words', gap: Math.min(off(box('.hero__title'), r), off(box('.hero__act'), r)) }, { n: e.className + ' and the mark', gap: off(box('.hero__mark .logo'), r) + 12 }]; }); }));
   const bad = words.filter((q) => q.r < (q.big ? 3 : 4.5)), near = air.filter((q) => q.gap < 24); caught += (bad.length > 0) + (near.length > 0);
   const low = words.reduce((m, q) => q.r < m.r ? q : m, { r: 99 }), tight = air.reduce((m, q) => q.gap < m.gap ? q : m, { gap: 999 });
   report(`white on paint ${w}x${h}`, bad.length === 0 && words.length > 30, bad.length ? bad.slice(0, 6).map((q) => `"${q.t}" ${q.r.toFixed(2)}`).join(' | ') : `${words.length} lines, lowest ${low.r.toFixed(2)}:1 "${low.t}"`);

@@ -22,9 +22,9 @@
 /* THE MAIN ACTION IS SOME WINS' PRIMARY (2026-12-27, Jayden: "the button should be similar to the somewins main cta where its
    like white with a ring around it"). The app's PrimaryRing, as it is drawn there: a flat white middle, ink words, and a
    ring 2.33px wide of the app's own blue liquid, held still ("a ring of moving colour round a button reads as Siri").
-   No gloss, no shadow, no glow. js/somewins.js paints the liquid; without WebGL the ring is the flat blue. It was the
+   No gloss, no shadow, no glow. The liquid is a picture (tools/ring.mjs), over the flat blue until it is here. It was the
    app's liquid ink before this, and outlined before that. */
-.btn--primary { border: var(--ring-w) solid transparent; background: linear-gradient(var(--bg-overlay), var(--bg-overlay)) padding-box, var(--liquid-ring, linear-gradient(var(--ring-blue), var(--ring-blue))) border-box; color: var(--ink); box-shadow: none; transition: transform var(--dur-press) var(--ease-out); }
+.btn--primary { border: var(--ring-w) solid transparent; background: linear-gradient(var(--bg-overlay), var(--bg-overlay)) padding-box, url("../assets/ring.webp?v=fd15a5432b") center / 100% 100% border-box, linear-gradient(var(--ring-blue), var(--ring-blue)) border-box; color: var(--ink); box-shadow: none; transition: transform var(--dur-press) var(--ease-out); }
 @media (hover: hover) { .btn--primary { transition: transform var(--dur-state) var(--ease-out); } .btn--primary:hover { transform: scale(1.02); } .btn--primary:active { transform: scale(var(--press-text)); transition-duration: var(--dur-press); } }
 @media (prefers-contrast: more) { .btn--primary { border-color: var(--ink); } }
 /* NO LINES ANYWHERE (2026-10-03): "remove the lines I want it more minimal, just use clean white space design." A

@@ -23,7 +23,7 @@ precision highp float; uniform sampler2D uTex; in vec2 vT; in float vQ, vS; out 
 void main(){ vec3 c=texture(uTex,vT).rgb; float l=dot(c,vec3(.4,.45,.15)); c*=1.+vS; c=mix(c,c*mix(.50,1.12,smoothstep(.16,.46,l)),vQ*.8); o=vec4(c,1.); }`;
   // hang(curtain) -> null, or { open(done) } once the cloth is up
   function hang(el) {
-    const cv = document.createElement('canvas'); let gl; try { gl = cv.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance' }); } catch { gl = null; } if (!gl) return null;
+    const cv = document.createElement('canvas'); let gl; try { gl = cv.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' }); } catch { gl = null; } if (!gl) return null;
     const im = new Image(); im.decoding = 'async'; im.src = el.dataset.cloth; let ready = false, dead = false, opened = 0, done = null, raf = 0; const t0 = performance.now();
     const api = { ready: () => ready, open(cb) { opened = performance.now(); done = cb; } };
     const start = () => {
@@ -33,7 +33,7 @@ void main(){ vec3 c=texture(uTex,vT).rgb; float l=dot(c,vec3(.4,.45,.15)); c*=1.
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       const U = {}; for (const k of ['uT', 'uO', 'uSide', 'uCrop']) U[k] = gl.getUniformLocation(pr, k); const ratio = im.naturalWidth / im.naturalHeight; cv.className = 'curtain__cloth'; el.prepend(cv);
       const frame = (now) => {
-        if (dead) return; const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
+        if (dead) return; const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(2.6e6 / (W * H)))), w = Math.round(W * dpr), h = Math.round(H * dpr);      // soft cloth, moving: 2.6 million points are plenty, and a big screen was drawing five if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
         const O = opened ? (now - opened) / 1000 : 0; gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(U.uT, (now - t0) / 1000); gl.uniform1f(U.uO, Math.max(0, O)); gl.uniform1f(U.uCrop, Math.min(1, w / 2 / h / ratio)); for (const s of [1, -1]) { gl.uniform1f(U.uSide, s); gl.drawElements(gl.TRIANGLES, I.length, gl.UNSIGNED_SHORT, 0); }
         if (!ready) { ready = true; el.classList.add('is-cloth'); } if (O > 1.78) { dead = true; if (done) done(); return; } raf = requestAnimationFrame(frame);
       };

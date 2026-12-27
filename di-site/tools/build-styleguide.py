@@ -28,8 +28,8 @@ def pic(name, w):
 def chip(name, note, edge=True):
     return (f'<div class="sw"><i style="background:var({name});{"box-shadow:inset 0 0 0 1px var(--line)" if edge else ""}"></i>'
             f'<div><b>{name}</b> <code>{tok(name)}</code><br><span>{note}</span></div></div>')
-grounds=''.join(chip(n,w) for n,w in [('--bg','the page'),('--band','every other section, edge to edge'),('--bg-raised','a field on white'),
-                                         ('--bg-overlay','a field or a control on a grey band'),('--bg-sunken','a photograph\'s frame before it arrives')])
+grounds=''.join(chip(n,w) for n,w in [('--bg','the page'),('--band','a tile on the page'),('--bg-raised','a field on white'),
+                                         ('--bg-overlay','a field or a control on a tile or a painting'),('--bg-sunken','a photograph\'s frame before it arrives')])
 inks=''.join(chip(n,w,False) for n,w in [('--ink','every word on the page, and the focus ring'),('--ink-3','a field\'s placeholder, nothing else'),
                                             ('--line','the hairline over the footer'),('--ring','the 1px ring inside an outlined control'),
                                             ('--ring-strong','that ring under the pointer'),('--scrim','behind a dialog')])

@@ -1,5 +1,22 @@
 # Build log — Developmental Improvisation, home page
 
+## v69 (2026-12-27): it moves freely, and the class is in the grass
+*"okay fix the lags please and loading to be more optimized."* Then: *"only the middle testimonial should have stars ... adding like the cut outs of the kids ... all around in the grass"*, and *"the creativity circle section i think the back should just be like the background not that purple color."*
+
+**What was slow.** Every object on the screen was painted again on every frame of a scroll, for a slight turn nobody asked for: 5,639 drawings and 22.8 million touches of the brush for one trip down the page. On top of it, each object was unpacked, painted and handed to the graphics card at the moment it came near, on the thread that was moving the page. The wind was drawn once and copied into place layer by layer, 30 times a second. The scroll's own depth was a script's, one frame late.
+
+**What it does now.** While the page moves, nothing is drawn at all. An object is its still picture, taken from the same renderer, until it is reached for, so there is nothing to see in the difference. Unpacking and painting are done in a worker; the last step waits for the page to be quiet. The wind is on the screen itself, not copied there, drops while you scroll and picks up again. The depth is the browser's (`animation-timeline`), on the frame the scroll is. Places far from the screen are flat, off-screen objects give their memory back, and the curtain no longer asks for a laptop's big graphics card. The button's ring was a shader compiled in every visitor's browser for a picture that never changes; it is that picture now, 2 KB (`tools/ring.mjs`).
+
+**Measured the same way on both** (`tools/gates/smooth.mjs`, a wheel at 60 turns a second, on a machine with no graphics card at all, which is worse than anyone's): the old page got 14 steps on the screen in 2.6 seconds, the new one 99 in 1.7. From about 5 frames a second to 57. The gate holds it: no drawing, upload or compile while the page moves, no model fetched before you scroll, nothing drawn under the pause.
+
+**The review link** carried its 26 photographs inside the page: 7.2 MB before anything could be drawn. They are files beside it now, asked for as they come near, and the page is 0.44 MB.
+
+**The class round the stage.** Four groups from four photographs that are cut out nowhere else (`tools/models/kids.py`): two further off, behind the front grass, two close to, standing in blades lifted out of the painting. They are flat pictures and cost no drawing. A phone has room for the two in front and never fetches the others. The first cut took a piece out of a boy's head to be rid of a rainbow on the wall behind him; the wall is drawn round by hand now, up to the edge of each child and never into one. `paint.mjs` keeps them 24px off the words and 12 off the mark, at six sizes.
+
+**The testimonials** have their stars over the middle card only, and all three quotes sit on their card's floor, so they end on one line. **The creativity circle** is on the page's white, with the same air over it as under it (130px at 1440): the violet had been marking the section's edge, and without it the two sections' air had added up to 259 over it.
+
+**Still placeholders:** the three testimonials and the newsletter's address.
+
 ## v68 (2026-12-27) — painted places, real things
 *"I want the website to be remade using my 3D illustrations and effect with the paint used in some wins ... the site to be more of an experience."* The page is now six places, each a landscape modelled in Blender, painted with the Some Wins brush and drawn in layers that move apart as you scroll: a stage in the morning, a meadow at noon, a schoolhouse in the late sun, a river in China, and an empty theatre at night. The grass and trees move in the wind.
 
