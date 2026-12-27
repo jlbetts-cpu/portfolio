@@ -1,5 +1,14 @@
 # Build log — Developmental Improvisation, home page
 
+## v74 (2026-12-27): the folder on his computer works as the site does
+*"a lot of the animations dont work from the opened verison"*
+
+**Two causes, both found by opening it as he does.** In Safari, which is what a Mac opens a page with, not one of the sixteen things answered the pointer. Their models are unzipped in a worker, the bytes went through a Blob, and Safari will not let a worker read a Blob when the page came from a folder. The worker said nothing and the page kept the still pictures. The bytes go straight to the unzipper now, and if a worker ever refuses again the page does the work itself.
+
+**And there were two pages to open.** The folder also held the files that go online. Their index.html, opened from a folder, has no cloth, no wind and none of the sixteen things, in any browser. It is out: one thing to open.
+
+**Why it was sent like that.** It had been opened in Chrome's engine and its sixteen canvases counted. Counting is not looking. `tools/gates/folder.mjs` builds the folder, opens it from there, and puts the pointer on every thing, in Chrome's engine and in Safari's.
+
 ## v73 (2026-12-27): the schoolhouse says what it is about
 *"I dont really understand the what would you do? title"*
 

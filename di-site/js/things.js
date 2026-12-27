@@ -165,8 +165,11 @@ void main(){ vec4 a=textureLod(uPic,vS,0.); if(uLast<.5){ vec4 b=textureLod(uPic
   // This lays it out again the way the graphics card reads it, sixteen bytes a point and then the triangles, and throws the brush's
   // touches over its skin so that every bit of it gets its share, then stirred so no side is painted last. It uses nothing from
   // outside itself: its own words are what the worker is given. A browser that cannot unzip keeps the still picture.
+  // The bytes are handed straight to the unzipper. They went by way of a Blob until 2026-12-27, and Safari will not let a worker read one when
+  // the page was opened from a folder, so not one of the sixteen things answered there ("a lot of the animations dont work from the opened verison").
   async function ready(zip, hand, fine) {
-    const b = new Uint8Array(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), jl = new DataView(b.buffer).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + jl))), n = h.n, m = h.all;
+    const un = new DecompressionStream('gzip'), into = un.writable.getWriter(); into.write(zip).catch(() => {}); into.close().catch(() => {});
+    const b = new Uint8Array(await new Response(un.readable).arrayBuffer()), jl = new DataView(b.buffer).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + jl))), n = h.n, m = h.all;
     const buf = new ArrayBuffer(n * 16 + m * 2), P = new Uint16Array(buf, 0, n * 8), N = new Int16Array(buf, 0, n * 8), B = new Uint8Array(buf), F = new Uint16Array(buf, n * 16); let o = 8 + jl;
     for (const [k, s] of [[0, 2], [1, 2], [2, 2], [4, 6], [5, 6], [6, 3], [7, 3]]) { for (let i = 0, v = 0; i < n; i++) { const z = b[o + i] | b[o + n + i] << 8; v += z >> 1 ^ -(z & 1); P[i * 8 + k] = v << s; } o += 2 * n; }
     for (const k of [6, 7]) { for (let i = 0, v = 0; i < n; i++) B[i * 16 + k] = v += b[o + i]; o += n; }
@@ -186,7 +189,7 @@ void main(){ vec4 a=textureLod(uPic,vS,0.); if(uLast<.5){ vec4 b=textureLod(uPic
   function away(zip, hand, fine) {
     if (hired === undefined) try {
       hired = new Worker(URL.createObjectURL(new Blob([`const ready=${ready};onmessage=async({data:[id,z,h,f]})=>{try{const o=await ready(z,h,f);postMessage([id,o],[o.buf,...o.touches.map((t)=>t.buf)])}catch(e){postMessage([id,null])}}`], { type: 'text/javascript' })));
-      hired.onmessage = ({ data: [id, o] }) => { const q = asked.get(id); asked.delete(id); if (o) q.ok(o); else q.no(new Error('no thing')); };
+      hired.onmessage = ({ data: [id, o] }) => { const q = asked.get(id); asked.delete(id); if (o) q.ok(o); else ready(q.zip, q.hand, q.fine).then(q.ok, q.no); };      // a worker that may not is not the end of it: the page does it itself
       hired.onerror = () => { hired = null; asked.forEach((q) => ready(q.zip, q.hand, q.fine).then(q.ok, q.no)); asked.clear(); };
     } catch { hired = null; }
     return hired ? new Promise((ok, no) => { const id = ++ticket; asked.set(id, { ok, no, zip, hand, fine }); hired.postMessage([id, zip, hand, fine]); }) : ready(zip, hand, fine);
