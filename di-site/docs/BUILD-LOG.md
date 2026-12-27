@@ -7,6 +7,8 @@
 
 **What it says now.** "What students gain", a plain name like the other sections have, and Linda's answer under it: "Not just intellect, but also compassion and instinct." It follows the 3-5-3, so the page reads how she teaches, what it gives them, then the film of her doing it. "Prepared for anything" was tried first, but the page already ends on that line.
 
+**The folder on his computer.** *"can you save it on my computer"*. `tools/build-folder.py FOLDER` puts the whole site there as one page that opens by double-click, with the film, the logo, the notes and the files that go online. It never deletes: what it replaces goes to "Older versions", and what it did not write is left alone.
+
 ## v72 (2026-12-27): the film strip moves down the page, and the header goes everywhere
 *"the film strip can we move it somewhere else i think it looks too much right under the hero"*
 
