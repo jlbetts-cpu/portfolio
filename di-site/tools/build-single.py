@@ -90,10 +90,11 @@ assert not left, f'unresolved: {left[:5]}'
 # what the link's own search finds it by
 ABOUT = '<meta name="claude:search" content="The home page of an improvisation teaching practice, in review. A theatre curtain opens on painted landscapes with grass that moves in the wind, and real 3D objects that answer the pointer: a stage, a microphone, a trunk of costumes, two masks, a ghost light. It explains the 3-5-3 method, shows a film and photographs of classes, and has a newsletter sign-up.">'
 PRE = '<link rel="preload" href="assets/place/curtain.webp" as="image" media="(prefers-reduced-motion: no-preference)">'
+clone = '' if beside else CLONE      # named out here: a Mac's own Python (3.9) cannot read quotes inside quotes
 # a whole document, so it opens on its own; light only, set before anything paints
 page = ('<!DOCTYPE html><html lang="en" data-di-theme="light"><head><meta charset="utf-8"><title>Developmental Improvisation</title>'
         f'{ABOUT if beside else ""}<meta name="viewport" content="width=device-width, initial-scale=1">{PRE if beside else ""}{head_js}'
-        f'<style>\n{css}\n</style></head>{body}\n<script>\n{'' if beside else CLONE}\n{js}\n</script>\n</body></html>\n')
+        f'<style>\n{css}\n</style></head>{body}\n<script>\n{clone}\n{js}\n</script>\n</body></html>\n')
 out.write_text(page)
 print(out, f'{out.stat().st_size/1e6:.1f} MB', 'ghost runs', ghosts, 'data uris', len(set(re.findall(r'data:image[^"\s,)]*,[^"\s,)]{0,200}', page))))
 if beside: fs = [p for p in beside.rglob('*') if p.is_file()]; print(len(fs), 'files,', round(sum(p.stat().st_size for p in fs)/1e6, 1), 'MB', sorted({p.suffix for p in fs}))
