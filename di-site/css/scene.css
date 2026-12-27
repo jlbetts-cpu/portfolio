@@ -64,8 +64,8 @@
 /* ---------- The hero ----------
    One screen: the words in the sky, the stage in the grass, the mark on its plinth. The words are centred in the sky that
    is there, between the header and the top of the stage, so the air above them and below them is the same at any size. */
-.hero { --peek: clamp(48px, 7vh, 72px); --land: max(100vw, 1100px); --sink: min(0px, calc(50svh - var(--land) * .315)); position: relative; min-height: 640px; height: calc(100vh - var(--peek)); overflow: hidden; isolation: isolate; }
-@supports (height: 100svh) { .hero { height: calc(100svh - var(--peek)); } }
+.hero { --land: max(100vw, 1100px); --sink: min(0px, calc(50svh - var(--land) * .315)); position: relative; min-height: 640px; height: 100vh; overflow: hidden; isolation: isolate; }
+@supports (height: 100svh) { .hero { height: 100svh; } }      /* it stopped 48 to 72px short while the film strip peeked out under it; with the strip gone that was a white bar (2026-12-27) */
 .hero .scene, .close .scene { --drop: min(0px, calc(50svh - var(--land) * .315)); }
 .hero .scene__layer--sky { top: 0; --deep: 1; }
 /* 30.8% of the land's width up from its foot is the top of the stage */

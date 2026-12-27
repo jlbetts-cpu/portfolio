@@ -13,13 +13,13 @@
 
 
 /* ---------- The reel: a film strip ----------
-   One thin strip of photographs between the hero and the first section, sliding sideways on the flow (2026-10-13: "a
+   One thin strip of photographs between her film from China and the testimonials, with the page's white over it and under it,
+   sliding sideways on the flow. Straight under the hero until 2026-12-27: "i think it looks too much right under the hero" (2026-10-13: "a
    horizonatal band spliting up the hero and the next section"; 2026-10-14: "make the band a little thicker", "I would
    love if it was designed kinda like a film strip"). It is drawn as 35mm film: the frames sit on a near-black base,
    6px of base between them, with a row of sprocket holes along the top edge and the bottom, eight to a frame as on real
    film. The holes are the page's own white showing through, and they belong to each frame, so they travel with the
-   strip and the loop has no seam in them. Full bleed, 217px at 1440 and 142 on a phone; it starts at the
-   hero's peek. js/main.js moves it and the pointer holds it; since 2026-10-14 a sideways swipe or a drag moves it by
+   strip and the loop has no seam in them. Full bleed, 217px at 1440 and 142 on a phone. js/main.js moves it and the pointer holds it; since 2026-10-14 a sideways swipe or a drag moves it by
    hand, and an up-and-down wheel or finger over it still scrolls the page (pan-y below).
    The film base is the one dark thing on the page, and it is a photograph's material, not chrome. Every frame 4:5. */
 .reel { --strip-gap: 6px; --pitch: 16px; --edge: calc(var(--pitch) * 1.25); --film: #141414; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }

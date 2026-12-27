@@ -1,5 +1,18 @@
 # Build log — Developmental Improvisation, home page
 
+## v72 (2026-12-27): the film strip moves down the page, and the header goes everywhere
+*"the film strip can we move it somewhere else i think it looks too much right under the hero"*
+
+**Where it went.** Between her film from China and the testimonials. Under the hero it was a black band pressed against a painting, the two loudest things on the page with nothing between them. Down there two quiet white sections followed each other with nothing to part them, and the order now reads as a story: her film, the classes on film, and then what people say about them. The page's white is over it and under it, the same on both sides: 130px at 1440 and 80 on a phone.
+
+**The hero fills the first screen.** It used to stop 48 to 72px short so that the strip could peek out ("you should be able to barely see that its under the hero"). With nothing to peek, that was a white bar under the painting. Both were looked at side by side; the painting now ends where the screen does, and the words have that much more sky.
+
+**The header goes to every section.** *"Make sure the header also makes you be able to go to sections easily."* It had About, Testimonials and Contact, and skipped the 3-5-3 and China. The five are in the page's order now, the same in the header and in the menu, and the one being read is in the second weight. Five and Subscribe do not fit beside the name under 1000px, so a tablet held upright has the menu button, with Subscribe beside it.
+
+**What clicking them all found.** On a tablet a section's title stopped 9px under the header, and on a phone 133px under it, which was left over from the floating pill. One rule in `css/base.css` lands them all with 40 to 58px of air. `tools/gates/nav.mjs` clicks every link at four sizes and measures where the title stops.
+
+**The checks.** The strip's gate wanted it straight after the hero. It wants it in its new place now, with 80px of page or more on both sides and no painting touching it, and putting it back under the hero is one of the faults its self-test must catch. The layout gate holds the hero to the foot of the screen, to the pixel.
+
 ## v71 (2026-12-27): the class in the hero hops
 *"can you make it so the cutout in the hero also like does the little bounces on hover when i hover like the other cutouts"*
 

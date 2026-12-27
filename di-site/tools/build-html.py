@@ -313,7 +313,7 @@ page=f'''<!DOCTYPE html>
 <header class="nav on-paint" id="nav">
   <div class="container nav__bar">
     <a class="nav__brand" href="/" aria-label="Developmental Improvisation, home">{navglyph}Developmental Improvisation</a>
-    <nav class="nav__links" aria-label="Primary"><a href="#about" data-label="About">About</a><a href="#voices" data-label="Testimonials">Testimonials</a><a href="#contact" data-label="Contact">Contact</a></nav>
+    <nav class="nav__links" aria-label="Primary"><a href="#about" data-label="About">About</a><a href="#method" data-label="The 3-5-3">The 3-5-3</a><a href="#china" data-label="China">China</a><a href="#voices" data-label="Testimonials">Testimonials</a><a href="#contact" data-label="Contact">Contact</a></nav>
     <div class="nav__panel">
       <button class="btn btn--line btn--compact nav__subscribe" type="button" data-open-dialog>Subscribe</button><button class="nav__menu" type="button" data-open-menu aria-expanded="false" aria-controls="menuSheet" aria-label="Menu"><svg class="icon icon--open" aria-hidden="true"><use href="#i-list"/></svg><svg class="icon icon--close" aria-hidden="true"><use href="#i-x"/></svg></button></div>
   </div>
@@ -333,8 +333,6 @@ page=f'''<!DOCTYPE html>
     </div>
   </section>
 
-  <!-- the photographs: one thin row sliding sideways, between the hero and the first section -->
-  {reel}
 {about}
 
 {founder}
@@ -357,6 +355,11 @@ page=f'''<!DOCTYPE html>
 {breath}
 
 {china}
+
+  <!-- the photographs from the sessions, a film strip sliding sideways: after her film and before what people say of the classes.
+       It was straight under the hero until 2026-12-27 ("i think it looks too much right under the hero"): a black band pressed against
+       a painting. Here it has the page's white over it and under it, between two quiet sections that had nothing to part them -->
+  {reel}
 
   <!-- a heading of its own (2026-11-19, "the testimonials section ... just dont feel organized"): it was the one section
        with no name, three quotes arriving unannounced. Set as the 3-5-3's head is, so the page's sections are named one way. Her own word for it, from her site
@@ -431,7 +434,7 @@ page=f'''<!DOCTYPE html>
 
 <dialog class="sheet" id="menuSheet" aria-label="Menu">
   <div class="sheet__head"><button class="sheet__close" type="button" data-close-menu aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-  <nav class="sheet__links" aria-label="Primary"><a href="#about">About</a><a href="#voices">Testimonials</a><a href="#contact">Contact</a></nav>
+  <nav class="sheet__links" aria-label="Primary"><a href="#about">About</a><a href="#method">The 3-5-3</a><a href="#china">China</a><a href="#voices">Testimonials</a><a href="#contact">Contact</a></nav>
   <button class="btn btn--primary" type="button" data-open-dialog data-close-menu>Subscribe</button>
 </dialog>
 </body>

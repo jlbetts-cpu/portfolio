@@ -67,12 +67,12 @@
   }
 
   /* ---- The header shows where you are (2026-10-14) ----
-     The section crossing a line 45% of the way down the screen names its link: either About section is About, the
-     testimonials are Testimonials. The footer is too short ever to reach that line, so Contact is the footer whole on
-     screen, which is the foot of the page. The hero, the strip, the ring and the sign-up name nothing. ---- */
+     The section crossing a line 45% of the way down the screen names its link: either About section is About, and
+     the 3-5-3, China and the testimonials are their own (2026-12-27, "be able to go to sections easily"). The footer is too short ever to reach that line, so Contact is the footer whole on
+     screen, which is the foot of the page. The hero, the ring, the schoolhouse, the strip and the sign-up name nothing. ---- */
   const navLinks = $$('.nav__links a, .sheet__links a');
   if (navLinks.length && 'IntersectionObserver' in window) {
-    const ZONE = { about: '#about', founder: '#about', method: '#about', voices: '#voices' };   // the 3-5-3 is what it is about too
+    const ZONE = { about: '#about', founder: '#about', method: '#method', china: '#china', voices: '#voices' };   // every section with a name has a link of its own (2026-12-27)
     let onLine = null, footWhole = false;
     const mark = () => {
       const at = footWhole ? '#contact' : onLine;
@@ -194,7 +194,7 @@
   // bookkeeping, not a keyboard arriving, so the strip and the ring do not hold for it (they did, after an Esc)
   let quietFocus = false;
 
-  /* ---- The reel: one row of photographs between the hero and the first section, sliding on its own ----
+  /* ---- The reel: one row of photographs between her film and the testimonials, sliding on its own ----
      Three copies of one run; the loop length is the first run's width, so the translate wraps without a seam. The flow
      drives it and the pointer HOLDS it. Since 2026-10-14 it can also be moved by hand ("make it so you are able to
      horizonatal scroll on the film strip carousel if you want"): a sideways swipe on a trackpad (or shift and the wheel)

@@ -110,7 +110,7 @@
 .nav__glyph { width: 28px; height: 30px; flex: none; color: inherit; }   /* the logo's own proportion, 787 by 842 */
 .nav__panel { display: flex; align-items: center; margin-left: var(--sp-3); }
 /* a visitor who has subscribed has no Subscribe (2026-10-14, scene.css) */
-@media (min-width: 768px) { .subscribed .nav__panel { display: none; } }
+@media (min-width: 1000px) { .subscribed .nav__panel { display: none; } } .subscribed .nav__subscribe { display: none; }
 .nav__links { display: flex; align-items: center; }
 .nav__links a { display: inline-grid; place-content: center; place-items: center; height: var(--hit); min-width: var(--hit); padding: 0 var(--sp-4); font-size: 1rem; color: inherit; transition: opacity var(--t) var(--ease-out), transform var(--dur-press) var(--ease-out), font-weight var(--dur-state) var(--ease-out); }
 /* THE HEADER SHOWS WHERE YOU ARE (2026-10-14, his pick): the link for the section being read is the page's second weight,
@@ -129,7 +129,9 @@
 .nav__menu:active { transform: scale(var(--press-glyph)); }
 .nav__menu .icon--close, .nav__menu[aria-expanded="true"] .icon--open { display: none; }
 .nav__menu[aria-expanded="true"] .icon--close { display: block; }
-@media (max-width: 767px) { .nav__bar { height: 64px; } .nav__links, .nav__subscribe { display: none; } .nav__menu { display: inline-flex; } }
+/* five sections and Subscribe do not fit beside the name on a tablet held upright: there the menu has them, and Subscribe stays (2026-12-27) */
+@media (max-width: 999px) { .nav__links { display: none; } .nav__menu { display: inline-flex; margin-left: var(--sp-2); } }
+@media (max-width: 767px) { .nav__bar { height: 64px; } .nav__subscribe { display: none; } .nav__menu { margin-left: 0; } }
 /* the narrowest phones: the name and the menu button share 280px, and at the full size the button hung 22px off the screen (2026-12-27) */
 @media (max-width: 359px) { .nav__brand { font-size: .9375rem; gap: var(--sp-2); } .nav__glyph { width: 24px; height: 26px; } .nav__panel { margin-left: 0; } .nav__bar { gap: var(--sp-1); } }
 @media (prefers-reduced-motion: reduce) { .nav::before { transition: opacity var(--dur-state) linear; } .nav.on-paint::before { transform: none; opacity: 0; } }

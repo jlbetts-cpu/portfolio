@@ -1,16 +1,16 @@
-// Gate: the reel. One thin row of photographs between the hero and the first section (2026-10-13: "a horizonatal band
-// spliting up the hero and the next section"). It drifts sideways on its own; the pointer holds it so a photograph can
+// Gate: the reel. One thin row of photographs between her film from China and the testimonials (2026-12-27, Jayden: "can we move it
+// somewhere else i think it looks too much right under the hero"; it had been there since 2026-10-13). It drifts sideways on its own; the pointer holds it so a photograph can
 // be clicked; an up-and-down wheel over it scrolls the PAGE and never the row (the row stays a pure function of the flow
 // and of how far the hand has moved it); since 2026-10-14 it can be moved by hand ("make it so you are able to
 // horizonatal scroll on the film strip carousel if you want"): a sideways wheel moves it one to one and not the page, a
 // mouse drag moves it and opens nothing, a plain click still opens the lightbox, a finger moving sideways moves it and
 // not the page, and a finger moving up it scrolls the page and not the row; it wraps
 // inside its own loop length; three runs, the second and third the loop's copies, so a wide screen never sees the
-// seam; every photograph is 4:5; it is a band, not a section (at most 240px since "make the band a little thicker"), full bleed, uncut by any fade, and it comes straight
-// after the hero.
+// seam; every photograph is 4:5; it is a band, not a section (at most 240px since "make the band a little thicker"), full bleed, uncut by any fade. IT TOUCHES NO
+// PAINTING, which is what was too much: 80px of page or more over it and under it, the same on both sides.
 // Since 2026-10-14 it is drawn as a film strip ("I would love if it was designed kinda like a film strip").
 // It replaced gallery.mjs, the gate of the four-to-six columns that rose under the hero and then at the page's foot.
-// --self-test: three bugs, each run on its own page and each must be caught. "block" gives the reel a wheel handler
+// --self-test: "hero" puts the strip back under the hero, which "placed" must catch. Then three bugs, each run on its own page and each must be caught. "block" gives the reel a wheel handler
 // that eats every wheel, the page's up-and-down one too, which "pageMoved" must catch; "deaf" stops the wheel and the
 // pointer reaching the reel, which "swipes" and "drags" must catch; "pinned" sets touch-action:none, so a finger moving
 // up the strip cannot scroll the page, which "fingerUp" must catch.
@@ -19,11 +19,12 @@ const selfTest = process.argv.includes('--self-test');
 const INJECT = {
   block: () => document.querySelector('[data-reel]').addEventListener('wheel', (e) => { e.preventDefault(); }, { passive: false }),
   deaf: () => { for (const t of ['wheel', 'pointerdown', 'pointermove', 'pointerup']) addEventListener(t, (e) => { if (e.target.closest && e.target.closest('[data-reel]')) e.stopImmediatePropagation(); }, { capture: true, passive: false }); },
+  hero: () => { document.querySelector('#top').after(document.querySelector('[data-reel]')); },
   pinned: () => { document.querySelector('[data-reel]').style.touchAction = 'none'; },
 };
 const b = await browser();
 const caught = {};
-const runs = selfTest ? [[1440, 900, 'block'], [1440, 900, 'deaf'], [390, 844, 'pinned']] : [[1440, 900], [820, 1180], [390, 844]];
+const runs = selfTest ? [[1440, 900, 'block'], [1440, 900, 'deaf'], [1440, 900, 'hero'], [390, 844, 'pinned']] : [[1440, 900], [820, 1180], [390, 844]];
 for (const [w, h, bug] of runs) {
   const pg = await open(b, w, h);
   await pg.evaluate(() => document.querySelector('.reel').scrollIntoView({ block: 'center' }));
@@ -112,7 +113,8 @@ for (const [w, h, bug] of runs) {
     const runs = [...reel.querySelectorAll('.reel__run')];
     const dx = -new DOMMatrixReadOnly(getComputedStyle(reel.querySelector('.reel__track')).transform).m41;
     const len = runs[0].getBoundingClientRect().width;
-    const prev = reel.previousElementSibling;
+    const prev = reel.previousElementSibling, next = reel.nextElementSibling, y = (s, e) => document.querySelector(s).getBoundingClientRect()[e];
+    const air = [Math.round(r.top - y('#china .tell__figure', 'bottom')), Math.round(y('#voicesTitle', 'top') - r.bottom)], wide = [...document.querySelectorAll('.scene')].map(s => s.getBoundingClientRect()).filter(s => s.width >= innerWidth - 1), paint = Math.round(Math.min(...wide.map(s => Math.max(s.top - r.bottom, r.top - s.bottom))));
     return {
       clips: cs.overflow === 'hidden',
       clean: !mask || mask === 'none',
@@ -122,13 +124,13 @@ for (const [w, h, bug] of runs) {
       ratios: [...reel.querySelectorAll('.photo')].every(p => p.classList.contains('photo--4x5')),
       thin: Math.round(r.height),
       bleed: Math.round(r.left) === 0 && Math.round(r.right) === innerWidth,
-      afterHero: !!prev && prev.id === 'top',
+      air, paint, placed: !!prev && prev.id === 'china' && !!next && next.id === 'voices' && Math.min(...air) >= 80 && Math.abs(air[0] - air[1]) <= 2 && paint >= 80,
       // drawn as film: sprocket holes at both edges of every frame, the base darker than mid-grey, and a frame exactly
       // eight holes wide in whole pixels, or the holes double up where two frames meet (they did, before the fix)
       film: (() => { const it = reel.querySelector('.reel__item'), cs = getComputedStyle(it), w = it.getBoundingClientRect().width; const pitch = parseFloat(cs.backgroundSize); const m = cs.backgroundColor.match(/[\d.]+/g).map(Number); return (cs.backgroundImage.match(/url\(/g) || []).length === 2 && (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255 < 0.2 && Number.isInteger(pitch) && Math.abs(w - 8 * pitch) < 0.01; })(),
     };
   });
-  const ok = drifts && holds && noScrub && pageMoved && swipes && drags && clicks && fingers && geom.clips && geom.clean && geom.wrapped && geom.filled && geom.runs && geom.ratios && geom.thin <= 240 && geom.bleed && geom.afterHero && geom.film;
+  const ok = drifts && holds && noScrub && pageMoved && swipes && drags && clicks && fingers && geom.clips && geom.clean && geom.wrapped && geom.filled && geom.runs && geom.ratios && geom.thin <= 240 && geom.bleed && geom.placed && geom.film;
   report(`reel ${w}×${h}${bug ? ' [' + bug + ']' : ''}`, ok, JSON.stringify({ drifts, holds, noScrub, offBy: check.off, pageMoved, swipes, moved: +moved.toFixed(1), drags, dragged: +dragged.toFixed(1), clicks, ...finger, ...geom }));
   if (bug) caught[bug] = !ok;
   await pg.close();
@@ -144,8 +146,11 @@ const keys = async (w, h, bug) => {
   if (bug === 'unheld') await pg.evaluate(() => { window.__di.flow.hold = () => {}; });
   const st = () => pg.evaluate(() => { const a = document.activeElement, item = a.closest('.reel__item') || a, r = item.getBoundingClientRect(); return { inReel: !!a.closest('.reel'), i: [...document.querySelectorAll('.reel__run:not([aria-hidden]) .photo__open')].indexOf(a), l: r.left, r: r.right, W: document.documentElement.clientWidth, tx: new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.reel__track')).transform).m41, stops: [...document.querySelectorAll('.reel .photo__open')].filter(f => f.tabIndex >= 0).length }; });
   const on = (s) => s.l >= (s.i === 0 ? -3 : 14) && s.r <= s.W - 14;
-  let s = null; for (let i = 0; i < 14; i++) { await pg.keyboard.press('Tab'); s = await st(); if (s.inReel) break; }
-  await pg.waitForTimeout(800); const s0 = await st(); await pg.waitForTimeout(600); const s1 = await st();
+  // how far to look for it, and nothing more: it was 14 while the strip was the first thing after the hero, and the ring's photographs are before it now
+  let s = null; for (let i = 0; i < 40; i++) { await pg.keyboard.press('Tab'); s = await st(); if (s.inReel) break; }
+  // eighteen Tabs in half a second go past the ring on the way, and the push of those jumps eases out over a second (--flow-settle .32s, five of
+  // them): that is let finish, and from then on the strip has to be still. Measured at .8s it was a coin toss, 0 or 6.5px
+  await pg.waitForTimeout(2000); const s0 = await st(); await pg.waitForTimeout(600); const s1 = await st();
   await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(700); const s2 = await st();
   await pg.keyboard.press('End'); await pg.waitForTimeout(1200); const s3 = await st();
   await pg.keyboard.press('Home'); await pg.waitForTimeout(1200); const s4 = await st();
@@ -234,4 +239,4 @@ const touchPause = async () => {
 if (selfTest) { caught.tabby = !(await keys(1440, 900, 'tabby')); caught.unheld = !(await keys(1440, 900, 'unheld')); caught.stuck = !(await pause(1440, 900, 'stuck')); caught.forgetful = !(await pause(1440, 900, 'forgetful')); }
 else { await keys(1440, 900); await keys(390, 844); await pause(1440, 900); await pause(390, 844); await touchPause(); }
 await b.close();
-if (selfTest) { const all = ['block', 'deaf', 'pinned', 'tabby', 'unheld', 'stuck', 'forgetful'].every(k => caught[k]); console.log(all ? 'SELF-TEST OK: all seven injected bugs were caught' : 'SELF-TEST FAILED: not caught: ' + ['block', 'deaf', 'pinned', 'tabby', 'unheld', 'stuck', 'forgetful'].filter(k => !caught[k]).join(', ')); process.exitCode = all ? 0 : 1; }
+if (selfTest) { const all = ['block', 'deaf', 'hero', 'pinned', 'tabby', 'unheld', 'stuck', 'forgetful'].every(k => caught[k]); console.log(all ? 'SELF-TEST OK: all eight injected bugs were caught' : 'SELF-TEST FAILED: not caught: ' + ['block', 'deaf', 'hero', 'pinned', 'tabby', 'unheld', 'stuck', 'forgetful'].filter(k => !caught[k]).join(', ')); process.exitCode = all ? 0 : 1; }

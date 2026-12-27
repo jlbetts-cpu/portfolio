@@ -45,13 +45,12 @@ for (const [w, h] of [[1440, 900], [1024, 768], [390, 844], [320, 640]]) {
       const border = ['Top', 'Right', 'Bottom', 'Left'].some(k => parseFloat(cs['border' + k + 'Width']) > 0 && cs['border' + k + 'Style'] !== 'none' && !/rgba\([^)]*, 0\)|transparent/.test(cs['border' + k + 'Color']));
       return border || cs.boxShadow !== 'none';
     }).map(e => String(e.className || e.tagName).slice(0, 30));
-    // the hero is the first screen and what follows only peeks under it (2026-10-03, "you should be able to barely see
-    // that it's under the hero"): never more than 80px of it on the first screen, and on a screen tall enough to hold
-    // the hero (700px up) never less than 32px — a peek nobody can see is no peek. It was the gallery's columns; since
-    // 2026-10-13 it is the reel of photographs between the hero and the first section.
-    const gTop = document.querySelector('.reel').getBoundingClientRect().top + scrollY;   // the reel of photographs, since 2026-10-13
-    const peek = Math.round(innerHeight - gTop);
-    const peekOk = peek <= 80 && (innerHeight < 700 || peek >= 32);
+    // the hero is the first screen, all of it. What followed peeked 32 to 80px under it from 2026-10-03 ("you should be able to
+    // barely see that it's under the hero"), and that was said of the photographs. They moved down the page on 2026-12-27 ("i think it
+    // looks too much right under the hero"), and a peek of nothing is a white bar under a painting: so none, and no gap either, to the
+    // pixel. A screen shorter than the hero's own 640 may cut it.
+    const peek = Math.round(innerHeight - document.querySelector('.hero').getBoundingClientRect().bottom - scrollY);
+    const peekOk = innerHeight < 640 ? peek <= 0 : peek === 0;
     // Two weights on every visible word, his portfolio's Regular and Semibold since 2026-10-13 (Some Wins' Medium and
     // Bold for the day before, on the dark ground): a third
     // weight is how a ladder rots, and there were two stray 600s before this check existed.
@@ -102,7 +101,7 @@ for (const [w, h] of [[1440, 900], [1024, 768], [390, 844], [320, 640]]) {
   const ok = r.overflow <= 0 && r.lines <= 5 && r.edges.length === 1 && r.cards.length === 3 && new Set(r.cards).size === 1 && r.cross === 0 && r.ragged === 0 && r.oneInk && r.drawn.length === 0 && r.peekOk
     && r.weights.join() === '400,600' && r.notCapsule.length === 0 && r.darks.length === 0 && r.navLine && r.footLine && r.capGap <= 2 && r.rowExcess <= 2 && r.methodRagged <= 1
     && r.strip.across === 6 && r.strip.down === 0 && r.strip.corner === 2 && r.grey.length === 0;
-  report(`layout ${w}×${h}`, ok, `overflow ${r.overflow}px, headline ${r.lines} lines, column ${r.edges[0]}, quote cards ${[...new Set(r.cards)].join('/')}, words over the photo ${r.cross}, ragged rules ${r.ragged}, headline one colour ${r.oneInk}, lines drawn ${r.drawn.length ? r.drawn.join(', ') : 0}, peek ${r.peek}px, weights ${r.weights.join('/')}, not capsules ${r.notCapsule.length ? r.notCapsule.join(', ') : 0}, dark controls ${r.darks.length ? r.darks.join(', ') : 0}, header/footer hairlines ${r.navLine}/${r.footLine}, tiles' tops and floors apart by ${r.capGap}px, rows over their words by ${r.rowExcess}px, 3-5-3 floors apart by ${r.methodRagged}px, film frames ${r.strip.across}px apart, ${r.strip.down}px between cells, ${r.strip.corner}px corner, grey text ${r.grey.length ? r.grey.slice(0, 4).join(' | ') : 0}`);
+  report(`layout ${w}×${h}`, ok, `overflow ${r.overflow}px, headline ${r.lines} lines, column ${r.edges[0]}, quote cards ${[...new Set(r.cards)].join('/')}, words over the photo ${r.cross}, ragged rules ${r.ragged}, headline one colour ${r.oneInk}, lines drawn ${r.drawn.length ? r.drawn.join(', ') : 0}, hero short of the first screen by ${r.peek}px, weights ${r.weights.join('/')}, not capsules ${r.notCapsule.length ? r.notCapsule.join(', ') : 0}, dark controls ${r.darks.length ? r.darks.join(', ') : 0}, header/footer hairlines ${r.navLine}/${r.footLine}, tiles' tops and floors apart by ${r.capGap}px, rows over their words by ${r.rowExcess}px, 3-5-3 floors apart by ${r.methodRagged}px, film frames ${r.strip.across}px apart, ${r.strip.down}px between cells, ${r.strip.corner}px corner, grey text ${r.grey.length ? r.grey.slice(0, 4).join(' | ') : 0}`);
   await pg.close();
 }
 await b.close();

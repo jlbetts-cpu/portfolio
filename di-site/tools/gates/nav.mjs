@@ -5,11 +5,16 @@
 // left going down, came back going up and turned bare again over a painting), so those checks are changed with the decision.
 // It must not flicker at the edge, and since it is always there, nothing the keyboard reaches may be left underneath it.
 // Since 2026-10-14 it also shows where you are (his pick): the link for the section being read is the second weight,
-// with aria-current, and nothing else. Read at six places down the page at 1440: nothing on the hero, About on either
-// About section, nothing on the ring, Testimonials on the testimonials, Contact at the foot. No link changes width by
+// with aria-current, and nothing else. Read at eight places down the page at 1440: nothing on the hero, About on either
+// About section, nothing on the ring, The 3-5-3, China and Testimonials on their own, Contact at the foot. No link changes width by
 // as much as 0.1px between any of them (each holds its 600 width invisibly), and the labels stay on the name's centre
 // line (it slipped 4.85px below it once, the first time the width was held).
-// --self-test: a header that never hears the scroll, which must fail; then strips aria-current as it is set ("unmarked") and drops the held width ("shifts"), and expects "where" to
+// IT TAKES YOU THERE (2026-12-27, Jayden: "make sure the header also makes you be able to go to sections easily"). Every section with a
+// name has a link, in the page's order, the same in the header and in the menu. Each one is really clicked, at four sizes, and has to
+// leave that section's title whole on the screen, 32 to 130px under the header (it was 9 on a tablet and 178 on a phone), with its link marked.
+// The foot of the page is as high as it can go. The menu closes behind you. The
+// header's words stay on one line, inside the column, with 16px or more between the name and the first link; where they cannot, the menu has them.
+// --self-test: "buried" makes every jump stop 260px too low, which "goes" must catch. Before that, a header that never hears the scroll, which must fail; then strips aria-current as it is set ("unmarked") and drops the held width ("shifts"), and expects "where" to
 // fail on each.
 import { browser, open, report } from './_lib.mjs';
 const selfTest = process.argv.includes('--self-test');
@@ -59,9 +64,9 @@ const where = async (bug) => {
   const wp = await open(b, 1440, 900);
   if (bug === 'unmarked') await wp.evaluate(() => { new MutationObserver(() => document.querySelectorAll('[aria-current]').forEach(a => a.removeAttribute('aria-current'))).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-current'] }); });
   if (bug === 'shifts') await wp.addStyleTag({ content: '.nav__links a::after { content: none !important; }' });
-  const sec = await wp.evaluate(() => Object.fromEntries(['#about', '#founder', '#quote', '#voices'].map(s => [s, document.querySelector(s).getBoundingClientRect().top + scrollY])));
+  const sec = await wp.evaluate(() => Object.fromEntries(['#about', '#founder', '#quote', '#method', '#china', '#voices'].map(s => [s, document.querySelector(s).getBoundingClientRect().top + scrollY])));
   const H = await wp.evaluate(() => document.documentElement.scrollHeight);
-  const want = [['top', 0, ''], ['about', sec['#about'] + 100, 'About'], ['founder', sec['#founder'] + 300, 'About'], ['ring', sec['#quote'] + 200, ''], ['voices', sec['#voices'] - 200, 'Testimonials'], ['foot', H, 'Contact']];
+  const want = [['top', 0, ''], ['about', sec['#about'] + 100, 'About'], ['founder', sec['#founder'] + 300, 'About'], ['ring', sec['#quote'] + 200, ''], ['method', sec['#method'] + 900, 'The 3-5-3'], ['china', sec['#china'] - 100, 'China'], ['voices', sec['#voices'] - 200, 'Testimonials'], ['foot', H, 'Contact']];
   const seen = [], widths = [];
   for (const [n, y, cur] of want) {
     await wp.evaluate(v => scrollTo(0, v), y); await wp.waitForTimeout(900);
@@ -76,6 +81,24 @@ const where = async (bug) => {
   return ok;
 };
 if (!selfTest) allOk = (await where()) && allOk;
+// it takes you there
+const PLACES = [['About', '#aboutTitle'], ['The 3-5-3', '#methodTitle'], ['China', '#chinaTitle'], ['Testimonials', '#voicesTitle'], ['Contact', '#contact .foot__col:last-child .foot__head']];
+const goes = async (w, h, bug) => {
+  const gp = await open(b, w, h); if (bug) await gp.addStyleTag({ content: 'section[id], footer[id] { scroll-margin-top: -260px !important; }' });
+  const shown = await gp.evaluate(() => getComputedStyle(document.querySelector('.nav__links')).display !== 'none'), bad = [], at = [];
+  const names = await gp.evaluate((q) => [...document.querySelectorAll(q)].map(a => a.textContent), shown ? '.nav__links a' : '.sheet__links a');
+  for (const [name, title] of PLACES) {
+    await gp.evaluate(() => scrollTo(0, 0)); await gp.waitForTimeout(150); if (!shown) { await gp.click('.nav__menu'); await gp.waitForTimeout(350); }
+    await gp.click(`${shown ? '.nav__links' : '.sheet__links'} a:text-is("${name}")`); await gp.waitForTimeout(750);
+    const q = await gp.evaluate((t) => { const r = document.querySelector(t).getBoundingClientRect(), n = document.querySelector('.nav__bar').getBoundingClientRect(); return { clear: Math.round(r.top - n.bottom), room: Math.round(innerHeight - r.bottom), cur: (document.querySelector('.nav__links [aria-current]') || {}).textContent, open: document.querySelector('#menuSheet').open }; }, title);
+    at.push(`${name} ${q.clear}`); if (q.clear < 32 || q.clear > (name === 'Contact' ? 1e4 : 130) || q.room < 0 || q.cur !== name || q.open) bad.push([name, q]);
+  }
+  const fit = await gp.evaluate(() => { const bar = document.querySelector('.nav__bar').getBoundingClientRect(), kids = [...document.querySelectorAll('.nav__brand, .nav__links a, .nav__subscribe, .nav__menu')].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect()), ls = [...document.querySelectorAll('.nav__links a')].filter(e => e.offsetWidth); return { apart: Math.round(kids[1].left - kids[0].right), over: Math.round(Math.max(...kids.map(k => k.right)) - innerWidth), lines: ls.every(a => { const g = document.createRange(); g.selectNodeContents(a); return g.getClientRects().length <= 1; }) }; });
+  const ok = bad.length === 0 && names.join() === PLACES.map(x => x[0]).join() && fit.apart >= (w < 360 ? 0 : 16) && fit.over <= 0 && fit.lines;
+  report(`nav: ${shown ? 'the header' : 'the menu'} takes you to every section, ${w}×${h}${bug ? ' [' + bug + ']' : ''}`, ok, JSON.stringify({ 'title below the header by': at.join(', '), ...fit, bad })); await gp.close(); return ok;
+};
+if (!selfTest) for (const [w, h] of [[1440, 900], [1000, 700], [820, 1180], [390, 844]]) allOk = (await goes(w, h)) && allOk;
+const goesCaught = selfTest ? !(await goes(1440, 900, 'buried')) : true;
 const whereCaught = selfTest ? !(await where('unmarked')) && !(await where('shifts')) : true;
 await b.close();
-if (selfTest) { const caught = !allOk && whereCaught; console.log(caught ? 'SELF-TEST OK: the frozen header, the unmarked link and the shifting width were each caught' : 'SELF-TEST FAILED: gate cannot fail'); process.exitCode = caught ? 0 : 1; }
+if (selfTest) { const caught = !allOk && whereCaught && goesCaught; console.log(caught ? 'SELF-TEST OK: the frozen header, the unmarked link, the shifting width and the buried titles were each caught' : 'SELF-TEST FAILED: gate cannot fail'); process.exitCode = caught ? 0 : 1; }
