@@ -1,2 +1,6 @@
 images/src/
 tools/node_modules/
+# made by running the tools, never part of the site
+__pycache__/
+# the page the models are tried on
+_t.html
